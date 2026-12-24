@@ -345,4 +345,265 @@ sys	0m0.507s
 real	0m37.773s
 user	0m9.463s
 sys	0m0.903s
+kushal@fedora:~/src/dotnet/TermRacer$ cd /home/kushal/src/dotnet/TermRacer; time dotnet format; time dotnet clean; time dotnet build; time dotnet test; git status; time bash export.sh; time dotnet list package; time dotnet list package --outdated; time dotnet run --project src/TermRacer.Tui/TermRacer.Tui.csproj
+Warnings were encountered while loading the workspace. Set the verbosity option to the 'diagnostic' level to log warnings.
+
+real	0m8.957s
+user	0m15.765s
+sys	0m1.329s
+
+Build succeeded in 0.5s
+
+real	0m0.605s
+user	0m0.672s
+sys	0m0.145s
+Restore succeeded with 2 warning(s) in 0.5s
+    /home/kushal/src/dotnet/TermRacer/src/TermRacer.Tui/TermRacer.Tui.csproj : warning NU1903: Package 'System.Text.Json' 11.0.0 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg
+    /home/kushal/src/dotnet/TermRacer/src/TermRacer.Tui/TermRacer.Tui.csproj : warning NU1903: Package 'System.Text.Json' 11.0.0 has a known high severity vulnerability, https://github.com/advisories/GHSA-mr7c-36pq-2g89
+  TermRacer.Core net10.0 succeeded (0.3s) → src/TermRacer.Core/bin/Debug/net10.0/TermRacer.Core.dll
+  TermRacer.Storage net10.0 succeeded (0.1s) → src/TermRacer.Storage/bin/Debug/net10.0/TermRacer.Storage.dll
+  TermRacer.Rendering net10.0 succeeded (0.2s) → src/TermRacer.Rendering/bin/Debug/net10.0/TermRacer.Rendering.dll
+  TermRacer.Storage.Tests net10.0 succeeded (0.3s) → tests/TermRacer.Storage.Tests/bin/Debug/net10.0/TermRacer.Storage.Tests.dll
+  TermRacer.Tui net10.0 succeeded with 2 warning(s) (0.2s) → src/TermRacer.Tui/bin/Debug/net10.0/termracer.dll
+    /home/kushal/src/dotnet/TermRacer/src/TermRacer.Tui/TermRacer.Tui.csproj : warning NU1903: Package 'System.Text.Json' 11.0.0 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg
+    /home/kushal/src/dotnet/TermRacer/src/TermRacer.Tui/TermRacer.Tui.csproj : warning NU1903: Package 'System.Text.Json' 11.0.0 has a known high severity vulnerability, https://github.com/advisories/GHSA-mr7c-36pq-2g89
+  TermRacer.Core.Tests net10.0 succeeded (0.4s) → tests/TermRacer.Core.Tests/bin/Debug/net10.0/TermRacer.Core.Tests.dll
+  TermRacer.Rendering.Tests net10.0 succeeded (0.3s) → tests/TermRacer.Rendering.Tests/bin/Debug/net10.0/TermRacer.Rendering.Tests.dll
+
+Build succeeded with 4 warning(s) in 1.5s
+
+real	0m1.675s
+user	0m1.606s
+sys	0m0.358s
+/home/kushal/src/dotnet/TermRacer/src/TermRacer.Tui/TermRacer.Tui.csproj : warning NU1903: Package 'System.Text.Json' 11.0.0 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg
+/home/kushal/src/dotnet/TermRacer/src/TermRacer.Tui/TermRacer.Tui.csproj : warning NU1903: Package 'System.Text.Json' 11.0.0 has a known high severity vulnerability, https://github.com/advisories/GHSA-mr7c-36pq-2g89
+Running tests from tests/TermRacer.Rendering.Tests/bin/Debug/net10.0/TermRacer.Rendering.Tests.dll (net10.0|x64)
+Running tests from tests/TermRacer.Core.Tests/bin/Debug/net10.0/TermRacer.Core.Tests.dll (net10.0|x64)
+Running tests from tests/TermRacer.Storage.Tests/bin/Debug/net10.0/TermRacer.Storage.Tests.dll (net10.0|x64)
+tests/TermRacer.Storage.Tests/bin/Debug/net10.0/TermRacer.Storage.Tests.dll (net10.0|x64) passed (630ms)
+tests/TermRacer.Core.Tests/bin/Debug/net10.0/TermRacer.Core.Tests.dll (net10.0|x64) passed (1s 938ms)
+tests/TermRacer.Rendering.Tests/bin/Debug/net10.0/TermRacer.Rendering.Tests.dll (net10.0|x64) passed (2s 921ms)
+
+Test run summary: Passed!
+  tests/TermRacer.Rendering.Tests/bin/Debug/net10.0/TermRacer.Rendering.Tests.dll (net10.0|x64) passed (2s 921ms)
+  tests/TermRacer.Core.Tests/bin/Debug/net10.0/TermRacer.Core.Tests.dll (net10.0|x64) passed (1s 938ms)
+  tests/TermRacer.Storage.Tests/bin/Debug/net10.0/TermRacer.Storage.Tests.dll (net10.0|x64) passed (630ms)
+
+  total: 160
+  failed: 0
+  succeeded: 160
+  skipped: 0
+  duration: 3s 121ms
+
+real	0m4.410s
+user	0m11.508s
+sys	0m0.769s
+On branch main
+Your branch is ahead of 'origin/main' by 5 commits.
+  (use "git push" to publish your local commits)
+
+nothing to commit, working tree clean
+Starting project export...
+Project Path: /home/kushal/src/dotnet/TermRacer
+Output File:  /home/kushal/src/dotnet/TermRacer/docs/llm/dump.txt
+Listing files via git...
+Found 127 files to export
+Processing (1/127): .github/dependabot.yml
+Processing (2/127): .github/workflows/ci.yml
+Processing (3/127): .github/workflows/release.yml
+Processing (4/127): .gitignore
+Processing (5/127): Directory.Build.props
+Processing (6/127): Directory.Packages.props
+Processing (7/127): README.md
+Processing (8/127): TermRacer.slnx
+Processing (9/127): docs/architecture.md
+Processing (10/127): docs/data-files.md
+Processing (11/127): docs/llm/vendor/claude/1.md
+Processing (12/127): docs/llm/vendor/claude/2.md
+Processing (13/127): docs/llm/vendor/gemini/1.md
+Processing (14/127): export.sh
+Processing (15/127): global.json
+Processing (16/127): src/TermRacer.Core/Autopilot.cs
+Processing (17/127): src/TermRacer.Core/AutopilotModel.cs
+Processing (18/127): src/TermRacer.Core/AutopilotTrainer.cs
+Processing (19/127): src/TermRacer.Core/CarPhysics.cs
+Processing (20/127): src/TermRacer.Core/CarSpec.cs
+Processing (21/127): src/TermRacer.Core/CarState.cs
+Processing (22/127): src/TermRacer.Core/Circuits.cs
+Processing (23/127): src/TermRacer.Core/CompletedLap.cs
+Processing (24/127): src/TermRacer.Core/ControlInput.cs
+Processing (25/127): src/TermRacer.Core/Corner.cs
+Processing (26/127): src/TermRacer.Core/CornerFactor.cs
+Processing (27/127): src/TermRacer.Core/CornerMap.cs
+Processing (28/127): src/TermRacer.Core/DriveControl.cs
+Processing (29/127): src/TermRacer.Core/Driver.cs
+Processing (30/127): src/TermRacer.Core/DriverControls.cs
+Processing (31/127): src/TermRacer.Core/FixedStepClock.cs
+Processing (32/127): src/TermRacer.Core/Game.cs
+Processing (33/127): src/TermRacer.Core/GameKey.cs
+Processing (34/127): src/TermRacer.Core/GameScreen.cs
+Processing (35/127): src/TermRacer.Core/Gate.cs
+Processing (36/127): src/TermRacer.Core/Geometry.cs
+Processing (37/127): src/TermRacer.Core/IRecordStore.cs
+Processing (38/127): src/TermRacer.Core/LapEvent.cs
+Processing (39/127): src/TermRacer.Core/LapHistory.cs
+Processing (40/127): src/TermRacer.Core/LapRecord.cs
+Processing (41/127): src/TermRacer.Core/LapRecorder.cs
+Processing (42/127): src/TermRacer.Core/LapTracker.cs
+Processing (43/127): src/TermRacer.Core/MemoryRecordStore.cs
+Processing (44/127): src/TermRacer.Core/MenuEntry.cs
+Processing (45/127): src/TermRacer.Core/Pose.cs
+Processing (46/127): src/TermRacer.Core/RaceMode.cs
+Processing (47/127): src/TermRacer.Core/RacePhase.cs
+Processing (48/127): src/TermRacer.Core/RaceSession.cs
+Processing (49/127): src/TermRacer.Core/RacingLine.cs
+Processing (50/127): src/TermRacer.Core/Replay.cs
+Processing (51/127): src/TermRacer.Core/ReplayPlayer.cs
+Processing (52/127): src/TermRacer.Core/ReplaySample.cs
+Processing (53/127): src/TermRacer.Core/SpeedProfile.cs
+Processing (54/127): src/TermRacer.Core/Surface.cs
+Processing (55/127): src/TermRacer.Core/TelemetryFrame.cs
+Processing (56/127): src/TermRacer.Core/TermRacer.Core.csproj
+Processing (57/127): src/TermRacer.Core/Track.cs
+Processing (58/127): src/TermRacer.Core/TrackDefinition.cs
+Processing (59/127): src/TermRacer.Core/TrackProjection.cs
+Processing (60/127): src/TermRacer.Core/TrackSection.cs
+Processing (61/127): src/TermRacer.Core/Vec2.cs
+Processing (62/127): src/TermRacer.Core/Walls.cs
+Processing (63/127): src/TermRacer.Rendering/Camera.cs
+Processing (64/127): src/TermRacer.Rendering/Cell.cs
+Processing (65/127): src/TermRacer.Rendering/CellBuffer.cs
+Processing (66/127): src/TermRacer.Rendering/CellRun.cs
+Processing (67/127): src/TermRacer.Rendering/ChaseCamera.cs
+Processing (68/127): src/TermRacer.Rendering/FrameDiff.cs
+Processing (69/127): src/TermRacer.Rendering/Hud.cs
+Processing (70/127): src/TermRacer.Rendering/Palette.cs
+Processing (71/127): src/TermRacer.Rendering/PixelCanvas.cs
+Processing (72/127): src/TermRacer.Rendering/PixelFont.cs
+Processing (73/127): src/TermRacer.Rendering/Rgb.cs
+Processing (74/127): src/TermRacer.Rendering/SceneRenderer.cs
+Processing (75/127): src/TermRacer.Rendering/TermRacer.Rendering.csproj
+Processing (76/127): src/TermRacer.Rendering/TimeFormat.cs
+Processing (77/127): src/TermRacer.Rendering/TrackGeometry.cs
+Processing (78/127): src/TermRacer.Rendering/WorldPainter.cs
+Processing (79/127): src/TermRacer.Rendering/WorldQuad.cs
+Processing (80/127): src/TermRacer.Storage/AutopilotFormat.cs
+Processing (81/127): src/TermRacer.Storage/DataDirectory.cs
+Processing (82/127): src/TermRacer.Storage/DataLocation.cs
+Processing (83/127): src/TermRacer.Storage/DataSource.cs
+Processing (84/127): src/TermRacer.Storage/FileRecordStore.cs
+Processing (85/127): src/TermRacer.Storage/LapLog.cs
+Processing (86/127): src/TermRacer.Storage/LapLogFormat.cs
+Processing (87/127): src/TermRacer.Storage/ReplayFormat.cs
+Processing (88/127): src/TermRacer.Storage/TermRacer.Storage.csproj
+Processing (89/127): src/TermRacer.Storage/Tsv.cs
+Processing (90/127): src/TermRacer.Tui/GameView.cs
+Processing (91/127): src/TermRacer.Tui/KeyMap.cs
+Processing (92/127): src/TermRacer.Tui/Program.cs
+Processing (93/127): src/TermRacer.Tui/TermRacer.Tui.csproj
+Processing (94/127): src/TermRacer.Tui/TerminalColors.cs
+Processing (95/127): tests/TermRacer.Core.Tests/AutopilotTests.cs
+Processing (96/127): tests/TermRacer.Core.Tests/AutopilotTrainerTests.cs
+Processing (97/127): tests/TermRacer.Core.Tests/CarPhysicsTests.cs
+Processing (98/127): tests/TermRacer.Core.Tests/DriverControlsTests.cs
+Processing (99/127): tests/TermRacer.Core.Tests/FixedStepClockTests.cs
+Processing (100/127): tests/TermRacer.Core.Tests/Fixtures.cs
+Processing (101/127): tests/TermRacer.Core.Tests/GameTests.cs
+Processing (102/127): tests/TermRacer.Core.Tests/GeometryTests.cs
+Processing (103/127): tests/TermRacer.Core.Tests/LapHistoryTests.cs
+Processing (104/127): tests/TermRacer.Core.Tests/LapTrackerTests.cs
+Processing (105/127): tests/TermRacer.Core.Tests/RacingLineTests.cs
+Processing (106/127): tests/TermRacer.Core.Tests/ReplayTests.cs
+Processing (107/127): tests/TermRacer.Core.Tests/TermRacer.Core.Tests.csproj
+Processing (108/127): tests/TermRacer.Core.Tests/TrackIdTests.cs
+Processing (109/127): tests/TermRacer.Core.Tests/TrackTests.cs
+Processing (110/127): tests/TermRacer.Core.Tests/Vec2Tests.cs
+Processing (111/127): tests/TermRacer.Core.Tests/WallsTests.cs
+Processing (112/127): tests/TermRacer.Rendering.Tests/CameraTests.cs
+Processing (113/127): tests/TermRacer.Rendering.Tests/CellBufferTests.cs
+Processing (114/127): tests/TermRacer.Rendering.Tests/Fixtures.cs
+Processing (115/127): tests/TermRacer.Rendering.Tests/FrameDiffTests.cs
+Processing (116/127): tests/TermRacer.Rendering.Tests/PixelCanvasTests.cs
+Processing (117/127): tests/TermRacer.Rendering.Tests/SceneRendererTests.cs
+Processing (118/127): tests/TermRacer.Rendering.Tests/TermRacer.Rendering.Tests.csproj
+Processing (119/127): tests/TermRacer.Rendering.Tests/TimeFormatTests.cs
+Processing (120/127): tests/TermRacer.Storage.Tests/AutopilotFormatTests.cs
+Processing (121/127): tests/TermRacer.Storage.Tests/DataDirectoryTests.cs
+Processing (122/127): tests/TermRacer.Storage.Tests/FileRecordStoreTests.cs
+Processing (123/127): tests/TermRacer.Storage.Tests/Fixtures.cs
+Processing (124/127): tests/TermRacer.Storage.Tests/LapLogFormatTests.cs
+Processing (125/127): tests/TermRacer.Storage.Tests/ReplayFormatTests.cs
+Processing (126/127): tests/TermRacer.Storage.Tests/TemporaryDirectory.cs
+Processing (127/127): tests/TermRacer.Storage.Tests/TermRacer.Storage.Tests.csproj
+
+Export completed successfully!
+Output file: /home/kushal/src/dotnet/TermRacer/docs/llm/dump.txt
+Total source size: 0.33 MB across 127 files
+
+real	0m1.789s
+user	0m0.873s
+sys	0m1.255s
+Restore succeeded with 2 warning(s) in 0.5s
+    /home/kushal/src/dotnet/TermRacer/src/TermRacer.Tui/TermRacer.Tui.csproj : warning NU1903: Package 'System.Text.Json' 11.0.0 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg
+    /home/kushal/src/dotnet/TermRacer/src/TermRacer.Tui/TermRacer.Tui.csproj : warning NU1903: Package 'System.Text.Json' 11.0.0 has a known high severity vulnerability, https://github.com/advisories/GHSA-mr7c-36pq-2g89
+
+Build succeeded with 2 warning(s) in 0.6s
+Project 'TermRacer.Core' has the following package references
+   [net10.0]: No packages were found for this framework.
+Project 'TermRacer.Rendering' has the following package references
+   [net10.0]: No packages were found for this framework.
+Project 'TermRacer.Storage' has the following package references
+   [net10.0]: No packages were found for this framework.
+Project 'TermRacer.Tui' has the following package references
+   [net10.0]: 
+   Top-level Package      Requested   Resolved
+   > Terminal.Gui         2.6.0       2.6.0   
+
+Project 'TermRacer.Core.Tests' has the following package references
+   [net10.0]: 
+   Top-level Package      Requested   Resolved
+   > xunit.v3             4.0.4       4.0.4   
+
+Project 'TermRacer.Rendering.Tests' has the following package references
+   [net10.0]: 
+   Top-level Package      Requested   Resolved
+   > xunit.v3             4.0.4       4.0.4   
+
+Project 'TermRacer.Storage.Tests' has the following package references
+   [net10.0]: 
+   Top-level Package      Requested   Resolved
+   > xunit.v3             4.0.4       4.0.4   
+
+
+real	0m1.787s
+user	0m1.836s
+sys	0m0.448s
+Restore succeeded with 2 warning(s) in 0.5s
+    /home/kushal/src/dotnet/TermRacer/src/TermRacer.Tui/TermRacer.Tui.csproj : warning NU1903: Package 'System.Text.Json' 11.0.0 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg
+    /home/kushal/src/dotnet/TermRacer/src/TermRacer.Tui/TermRacer.Tui.csproj : warning NU1903: Package 'System.Text.Json' 11.0.0 has a known high severity vulnerability, https://github.com/advisories/GHSA-mr7c-36pq-2g89
+
+Build succeeded with 2 warning(s) in 0.6s
+
+The following sources were used:
+   https://api.nuget.org/v3/index.json
+
+The given project `TermRacer.Core` has no updates given the current sources.
+The given project `TermRacer.Rendering` has no updates given the current sources.
+The given project `TermRacer.Storage` has no updates given the current sources.
+The given project `TermRacer.Tui` has no updates given the current sources.
+The given project `TermRacer.Core.Tests` has no updates given the current sources.
+The given project `TermRacer.Rendering.Tests` has no updates given the current sources.
+The given project `TermRacer.Storage.Tests` has no updates given the current sources.
+
+real	0m1.847s
+user	0m1.935s
+sys	0m0.409s
+/home/kushal/src/dotnet/TermRacer/src/TermRacer.Tui/TermRacer.Tui.csproj : warning NU1903: Package 'System.Text.Json' 11.0.0 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg
+/home/kushal/src/dotnet/TermRacer/src/TermRacer.Tui/TermRacer.Tui.csproj : warning NU1903: Package 'System.Text.Json' 11.0.0 has a known high severity vulnerability, https://github.com/advisories/GHSA-mr7c-36pq-2g89
+/home/kushal/src/dotnet/TermRacer/src/TermRacer.Tui/TermRacer.Tui.csproj : warning NU1903: Package 'System.Text.Json' 11.0.0 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg
+/home/kushal/src/dotnet/TermRacer/src/TermRacer.Tui/TermRacer.Tui.csproj : warning NU1903: Package 'System.Text.Json' 11.0.0 has a known high severity vulnerability, https://github.com/advisories/GHSA-mr7c-36pq-2g89
+
+real	3m16.638s
+user	0m39.591s
+sys	0m1.135s
 kushal@fedora:~/src/dotnet/TermRacer$ 
