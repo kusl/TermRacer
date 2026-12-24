@@ -1,51 +1,136 @@
-kushal@fedora:~/src/dotnet/TermRacer$ cd /home/kushal/src/dotnet/TermRacer; time dotnet format; time dotnet clean; time dotnet build; time dotnet test; git status; time bash export.sh; time dotnet list package; time dotnet list package --outdated; time dotnet run --project src/TermRacer.Tui/TermRacer.Tui.csproj
+kushal@fedora:~/src/dotnet/tsp$ cd /home/kushal/src/dotnet/TermRacer; time dotnet format; time dotnet clean; time dotnet build; time dotnet test; git status; time bash export.sh; time dotnet list package; time dotnet list package --outdated; time dotnet run --project src/TermRacer.Tui/TermRacer.Tui.csproj
 
-real	0m7.687s
-user	0m13.338s
-sys	0m1.199s
+Welcome to .NET 10.0!
+---------------------
+SDK Version: 10.0.116
+
+----------------
+Installed an ASP.NET Core HTTPS development certificate.
+To trust the certificate, run 'dotnet dev-certs https --trust'
+Learn about HTTPS: https://aka.ms/dotnet-https
+
+----------------
+Write your first app: https://aka.ms/dotnet-hello-world
+Find out what's new: https://aka.ms/dotnet-whats-new
+Explore documentation: https://aka.ms/dotnet-docs
+Report issues and find source on GitHub: https://github.com/dotnet/core
+Use 'dotnet --help' to see available commands or visit: https://aka.ms/dotnet-cli
+--------------------------------------------------------------------------------------
+Checking the state of installed workloads...
+Pack Microsoft.Android.Sdk.Linux version 36.1.2 is already installed.
+Writing workload pack installation record for Microsoft.Android.Sdk.Linux version 36.1.2...
+Pack Microsoft.Android.Sdk.Linux version 35.0.105 is already installed.
+Writing workload pack installation record for Microsoft.Android.Sdk.Linux version 35.0.105...
+Pack Microsoft.Android.Ref.36 version 36.1.2 is already installed.
+Writing workload pack installation record for Microsoft.Android.Ref.36 version 36.1.2...
+Pack Microsoft.Android.Runtime.36.android version 36.1.2 is already installed.
+Writing workload pack installation record for Microsoft.Android.Runtime.36.android version 36.1.2...
+Pack Microsoft.Android.Runtime.Mono.36.android-arm version 36.1.2 is already installed.
+Writing workload pack installation record for Microsoft.Android.Runtime.Mono.36.android-arm version 36.1.2...
+Pack Microsoft.Android.Runtime.Mono.36.android-arm64 version 36.1.2 is already installed.
+Writing workload pack installation record for Microsoft.Android.Runtime.Mono.36.android-arm64 version 36.1.2...
+Pack Microsoft.Android.Runtime.Mono.36.android-x86 version 36.1.2 is already installed.
+Writing workload pack installation record for Microsoft.Android.Runtime.Mono.36.android-x86 version 36.1.2...
+Pack Microsoft.Android.Runtime.Mono.36.android-x64 version 36.1.2 is already installed.
+Writing workload pack installation record for Microsoft.Android.Runtime.Mono.36.android-x64 version 36.1.2...
+Pack Microsoft.Android.Runtime.CoreCLR.36.android-arm64 version 36.1.2 is already installed.
+Writing workload pack installation record for Microsoft.Android.Runtime.CoreCLR.36.android-arm64 version 36.1.2...
+Pack Microsoft.Android.Runtime.CoreCLR.36.android-x64 version 36.1.2 is already installed.
+Writing workload pack installation record for Microsoft.Android.Runtime.CoreCLR.36.android-x64 version 36.1.2...
+Pack Microsoft.Android.Runtime.NativeAOT.36.android-arm64 version 36.1.2 is already installed.
+Writing workload pack installation record for Microsoft.Android.Runtime.NativeAOT.36.android-arm64 version 36.1.2...
+Pack Microsoft.Android.Runtime.NativeAOT.36.android-x64 version 36.1.2 is already installed.
+Writing workload pack installation record for Microsoft.Android.Runtime.NativeAOT.36.android-x64 version 36.1.2...
+Pack Microsoft.Android.Templates version 36.1.2 is already installed.
+Writing workload pack installation record for Microsoft.Android.Templates version 36.1.2...
+Pack Microsoft.NETCore.App.Runtime.Mono.android-arm version 9.0.11 is already installed.
+Writing workload pack installation record for Microsoft.NETCore.App.Runtime.Mono.android-arm version 9.0.11...
+Pack Microsoft.NETCore.App.Runtime.Mono.android-arm64 version 9.0.11 is already installed.
+Writing workload pack installation record for Microsoft.NETCore.App.Runtime.Mono.android-arm64 version 9.0.11...
+Pack Microsoft.NETCore.App.Runtime.Mono.android-x64 version 9.0.11 is already installed.
+Writing workload pack installation record for Microsoft.NETCore.App.Runtime.Mono.android-x64 version 9.0.11...
+Pack Microsoft.NETCore.App.Runtime.Mono.android-x86 version 9.0.11 is already installed.
+Writing workload pack installation record for Microsoft.NETCore.App.Runtime.Mono.android-x86 version 9.0.11...
+Pack Microsoft.NET.Runtime.MonoAOTCompiler.Task version 9.0.11 is already installed.
+Writing workload pack installation record for Microsoft.NET.Runtime.MonoAOTCompiler.Task version 9.0.11...
+Pack Microsoft.NET.Runtime.MonoTargets.Sdk version 9.0.11 is already installed.
+Writing workload pack installation record for Microsoft.NET.Runtime.MonoTargets.Sdk version 9.0.11...
+Pack Microsoft.NETCore.App.Runtime.AOT.linux-x64.Cross.android-x86 version 9.0.11 is already installed.
+Writing workload pack installation record for Microsoft.NETCore.App.Runtime.AOT.linux-x64.Cross.android-x86 version 9.0.11...
+Pack Microsoft.NETCore.App.Runtime.AOT.linux-x64.Cross.android-x64 version 9.0.11 is already installed.
+Writing workload pack installation record for Microsoft.NETCore.App.Runtime.AOT.linux-x64.Cross.android-x64 version 9.0.11...
+Pack Microsoft.NETCore.App.Runtime.AOT.linux-x64.Cross.android-arm version 9.0.11 is already installed.
+Writing workload pack installation record for Microsoft.NETCore.App.Runtime.AOT.linux-x64.Cross.android-arm version 9.0.11...
+Pack Microsoft.NETCore.App.Runtime.AOT.linux-x64.Cross.android-arm64 version 9.0.11 is already installed.
+Writing workload pack installation record for Microsoft.NETCore.App.Runtime.AOT.linux-x64.Cross.android-arm64 version 9.0.11...
+Pack Microsoft.NETCore.App.Runtime.Mono.android-arm version 10.0.1 is already installed.
+Writing workload pack installation record for Microsoft.NETCore.App.Runtime.Mono.android-arm version 10.0.1...
+Pack Microsoft.NETCore.App.Runtime.Mono.android-arm64 version 10.0.1 is already installed.
+Writing workload pack installation record for Microsoft.NETCore.App.Runtime.Mono.android-arm64 version 10.0.1...
+Pack Microsoft.NETCore.App.Runtime.Mono.android-x64 version 10.0.1 is already installed.
+Writing workload pack installation record for Microsoft.NETCore.App.Runtime.Mono.android-x64 version 10.0.1...
+Pack Microsoft.NETCore.App.Runtime.Mono.android-x86 version 10.0.1 is already installed.
+Writing workload pack installation record for Microsoft.NETCore.App.Runtime.Mono.android-x86 version 10.0.1...
+Pack Microsoft.NET.Runtime.MonoAOTCompiler.Task version 10.0.1 is already installed.
+Writing workload pack installation record for Microsoft.NET.Runtime.MonoAOTCompiler.Task version 10.0.1...
+Pack Microsoft.NET.Runtime.MonoTargets.Sdk version 10.0.1 is already installed.
+Writing workload pack installation record for Microsoft.NET.Runtime.MonoTargets.Sdk version 10.0.1...
+Pack Microsoft.NETCore.App.Runtime.AOT.linux-x64.Cross.android-x86 version 10.0.1 is already installed.
+Writing workload pack installation record for Microsoft.NETCore.App.Runtime.AOT.linux-x64.Cross.android-x86 version 10.0.1...
+Pack Microsoft.NETCore.App.Runtime.AOT.linux-x64.Cross.android-x64 version 10.0.1 is already installed.
+Writing workload pack installation record for Microsoft.NETCore.App.Runtime.AOT.linux-x64.Cross.android-x64 version 10.0.1...
+Pack Microsoft.NETCore.App.Runtime.AOT.linux-x64.Cross.android-arm version 10.0.1 is already installed.
+Writing workload pack installation record for Microsoft.NETCore.App.Runtime.AOT.linux-x64.Cross.android-arm version 10.0.1...
+Pack Microsoft.NETCore.App.Runtime.AOT.linux-x64.Cross.android-arm64 version 10.0.1 is already installed.
+Writing workload pack installation record for Microsoft.NETCore.App.Runtime.AOT.linux-x64.Cross.android-arm64 version 10.0.1...
+----------------
+
+real	0m8.828s
+user	0m15.669s
+sys	0m1.172s
 
 Build succeeded in 0.5s
 
-real	0m0.613s
-user	0m0.692s
-sys	0m0.170s
-Restore complete (0.5s)
+real	0m0.633s
+user	0m0.746s
+sys	0m0.155s
+Restore complete (0.6s)
   TermRacer.Core net10.0 succeeded (2.4s) → src/TermRacer.Core/bin/Debug/net10.0/TermRacer.Core.dll
   TermRacer.Rendering net10.0 succeeded (0.4s) → src/TermRacer.Rendering/bin/Debug/net10.0/TermRacer.Rendering.dll
-  TermRacer.Storage net10.0 succeeded (0.3s) → src/TermRacer.Storage/bin/Debug/net10.0/TermRacer.Storage.dll
-  TermRacer.Core.Tests net10.0 succeeded (0.6s) → tests/TermRacer.Core.Tests/bin/Debug/net10.0/TermRacer.Core.Tests.dll
-  TermRacer.Storage.Tests net10.0 succeeded (0.4s) → tests/TermRacer.Storage.Tests/bin/Debug/net10.0/TermRacer.Storage.Tests.dll
+  TermRacer.Storage net10.0 succeeded (0.4s) → src/TermRacer.Storage/bin/Debug/net10.0/TermRacer.Storage.dll
+  TermRacer.Core.Tests net10.0 succeeded (0.7s) → tests/TermRacer.Core.Tests/bin/Debug/net10.0/TermRacer.Core.Tests.dll
   TermRacer.Rendering.Tests net10.0 succeeded (0.4s) → tests/TermRacer.Rendering.Tests/bin/Debug/net10.0/TermRacer.Rendering.Tests.dll
-  TermRacer.Tui net10.0 succeeded (0.4s) → src/TermRacer.Tui/bin/Debug/net10.0/termracer.dll
+  TermRacer.Storage.Tests net10.0 succeeded (0.4s) → tests/TermRacer.Storage.Tests/bin/Debug/net10.0/TermRacer.Storage.Tests.dll
+  TermRacer.Tui net10.0 succeeded (0.5s) → src/TermRacer.Tui/bin/Debug/net10.0/termracer.dll
 
-Build succeeded in 3.9s
+Build succeeded in 4.1s
 
-real	0m4.082s
-user	0m1.950s
-sys	0m0.475s
-Running tests from tests/TermRacer.Storage.Tests/bin/Debug/net10.0/TermRacer.Storage.Tests.dll (net10.0|x64)
+real	0m4.293s
+user	0m2.847s
+sys	0m0.608s
 Running tests from tests/TermRacer.Core.Tests/bin/Debug/net10.0/TermRacer.Core.Tests.dll (net10.0|x64)
+Running tests from tests/TermRacer.Storage.Tests/bin/Debug/net10.0/TermRacer.Storage.Tests.dll (net10.0|x64)
 Running tests from tests/TermRacer.Rendering.Tests/bin/Debug/net10.0/TermRacer.Rendering.Tests.dll (net10.0|x64)
-tests/TermRacer.Storage.Tests/bin/Debug/net10.0/TermRacer.Storage.Tests.dll (net10.0|x64) passed (841ms)
-tests/TermRacer.Core.Tests/bin/Debug/net10.0/TermRacer.Core.Tests.dll (net10.0|x64) passed (2s 235ms)
-tests/TermRacer.Rendering.Tests/bin/Debug/net10.0/TermRacer.Rendering.Tests.dll (net10.0|x64) passed (3s 188ms)
+tests/TermRacer.Storage.Tests/bin/Debug/net10.0/TermRacer.Storage.Tests.dll (net10.0|x64) passed (846ms)
+tests/TermRacer.Core.Tests/bin/Debug/net10.0/TermRacer.Core.Tests.dll (net10.0|x64) passed (2s 344ms)
+tests/TermRacer.Rendering.Tests/bin/Debug/net10.0/TermRacer.Rendering.Tests.dll (net10.0|x64) passed (3s 284ms)
 
 Test run summary: Passed!
-  tests/TermRacer.Core.Tests/bin/Debug/net10.0/TermRacer.Core.Tests.dll (net10.0|x64) passed (2s 235ms)
-  tests/TermRacer.Storage.Tests/bin/Debug/net10.0/TermRacer.Storage.Tests.dll (net10.0|x64) passed (841ms)
-  tests/TermRacer.Rendering.Tests/bin/Debug/net10.0/TermRacer.Rendering.Tests.dll (net10.0|x64) passed (3s 188ms)
+  tests/TermRacer.Rendering.Tests/bin/Debug/net10.0/TermRacer.Rendering.Tests.dll (net10.0|x64) passed (3s 284ms)
+  tests/TermRacer.Core.Tests/bin/Debug/net10.0/TermRacer.Core.Tests.dll (net10.0|x64) passed (2s 344ms)
+  tests/TermRacer.Storage.Tests/bin/Debug/net10.0/TermRacer.Storage.Tests.dll (net10.0|x64) passed (846ms)
 
   total: 160
   failed: 0
   succeeded: 160
   skipped: 0
-  duration: 3s 448ms
+  duration: 3s 577ms
 
-real	0m4.812s
-user	0m13.035s
-sys	0m0.943s
+real	0m4.996s
+user	0m13.343s
+sys	0m0.932s
 On branch main
-Your branch is ahead of 'origin/main' by 1 commit.
+Your branch is ahead of 'origin/main' by 3 commits.
   (use "git push" to publish your local commits)
 
 nothing to commit, working tree clean
@@ -53,140 +138,142 @@ Starting project export...
 Project Path: /home/kushal/src/dotnet/TermRacer
 Output File:  /home/kushal/src/dotnet/TermRacer/docs/llm/dump.txt
 Listing files via git...
-Found 125 files to export
-Processing (1/125): .github/dependabot.yml
-Processing (2/125): .github/workflows/ci.yml
-Processing (3/125): .github/workflows/release.yml
-Processing (4/125): .gitignore
-Processing (5/125): Directory.Build.props
-Processing (6/125): Directory.Packages.props
-Processing (7/125): README.md
-Processing (8/125): TermRacer.slnx
-Processing (9/125): docs/architecture.md
-Processing (10/125): docs/data-files.md
-Processing (11/125): docs/llm/vendor/claude-01.md
-Processing (12/125): export.sh
-Processing (13/125): global.json
-Processing (14/125): src/TermRacer.Core/Autopilot.cs
-Processing (15/125): src/TermRacer.Core/AutopilotModel.cs
-Processing (16/125): src/TermRacer.Core/AutopilotTrainer.cs
-Processing (17/125): src/TermRacer.Core/CarPhysics.cs
-Processing (18/125): src/TermRacer.Core/CarSpec.cs
-Processing (19/125): src/TermRacer.Core/CarState.cs
-Processing (20/125): src/TermRacer.Core/Circuits.cs
-Processing (21/125): src/TermRacer.Core/CompletedLap.cs
-Processing (22/125): src/TermRacer.Core/ControlInput.cs
-Processing (23/125): src/TermRacer.Core/Corner.cs
-Processing (24/125): src/TermRacer.Core/CornerFactor.cs
-Processing (25/125): src/TermRacer.Core/CornerMap.cs
-Processing (26/125): src/TermRacer.Core/DriveControl.cs
-Processing (27/125): src/TermRacer.Core/Driver.cs
-Processing (28/125): src/TermRacer.Core/DriverControls.cs
-Processing (29/125): src/TermRacer.Core/FixedStepClock.cs
-Processing (30/125): src/TermRacer.Core/Game.cs
-Processing (31/125): src/TermRacer.Core/GameKey.cs
-Processing (32/125): src/TermRacer.Core/GameScreen.cs
-Processing (33/125): src/TermRacer.Core/Gate.cs
-Processing (34/125): src/TermRacer.Core/Geometry.cs
-Processing (35/125): src/TermRacer.Core/IRecordStore.cs
-Processing (36/125): src/TermRacer.Core/LapEvent.cs
-Processing (37/125): src/TermRacer.Core/LapHistory.cs
-Processing (38/125): src/TermRacer.Core/LapRecord.cs
-Processing (39/125): src/TermRacer.Core/LapRecorder.cs
-Processing (40/125): src/TermRacer.Core/LapTracker.cs
-Processing (41/125): src/TermRacer.Core/MemoryRecordStore.cs
-Processing (42/125): src/TermRacer.Core/MenuEntry.cs
-Processing (43/125): src/TermRacer.Core/Pose.cs
-Processing (44/125): src/TermRacer.Core/RaceMode.cs
-Processing (45/125): src/TermRacer.Core/RacePhase.cs
-Processing (46/125): src/TermRacer.Core/RaceSession.cs
-Processing (47/125): src/TermRacer.Core/RacingLine.cs
-Processing (48/125): src/TermRacer.Core/Replay.cs
-Processing (49/125): src/TermRacer.Core/ReplayPlayer.cs
-Processing (50/125): src/TermRacer.Core/ReplaySample.cs
-Processing (51/125): src/TermRacer.Core/SpeedProfile.cs
-Processing (52/125): src/TermRacer.Core/Surface.cs
-Processing (53/125): src/TermRacer.Core/TelemetryFrame.cs
-Processing (54/125): src/TermRacer.Core/TermRacer.Core.csproj
-Processing (55/125): src/TermRacer.Core/Track.cs
-Processing (56/125): src/TermRacer.Core/TrackDefinition.cs
-Processing (57/125): src/TermRacer.Core/TrackProjection.cs
-Processing (58/125): src/TermRacer.Core/TrackSection.cs
-Processing (59/125): src/TermRacer.Core/Vec2.cs
-Processing (60/125): src/TermRacer.Core/Walls.cs
-Processing (61/125): src/TermRacer.Rendering/Camera.cs
-Processing (62/125): src/TermRacer.Rendering/Cell.cs
-Processing (63/125): src/TermRacer.Rendering/CellBuffer.cs
-Processing (64/125): src/TermRacer.Rendering/CellRun.cs
-Processing (65/125): src/TermRacer.Rendering/ChaseCamera.cs
-Processing (66/125): src/TermRacer.Rendering/FrameDiff.cs
-Processing (67/125): src/TermRacer.Rendering/Hud.cs
-Processing (68/125): src/TermRacer.Rendering/Palette.cs
-Processing (69/125): src/TermRacer.Rendering/PixelCanvas.cs
-Processing (70/125): src/TermRacer.Rendering/PixelFont.cs
-Processing (71/125): src/TermRacer.Rendering/Rgb.cs
-Processing (72/125): src/TermRacer.Rendering/SceneRenderer.cs
-Processing (73/125): src/TermRacer.Rendering/TermRacer.Rendering.csproj
-Processing (74/125): src/TermRacer.Rendering/TimeFormat.cs
-Processing (75/125): src/TermRacer.Rendering/TrackGeometry.cs
-Processing (76/125): src/TermRacer.Rendering/WorldPainter.cs
-Processing (77/125): src/TermRacer.Rendering/WorldQuad.cs
-Processing (78/125): src/TermRacer.Storage/AutopilotFormat.cs
-Processing (79/125): src/TermRacer.Storage/DataDirectory.cs
-Processing (80/125): src/TermRacer.Storage/DataLocation.cs
-Processing (81/125): src/TermRacer.Storage/DataSource.cs
-Processing (82/125): src/TermRacer.Storage/FileRecordStore.cs
-Processing (83/125): src/TermRacer.Storage/LapLog.cs
-Processing (84/125): src/TermRacer.Storage/LapLogFormat.cs
-Processing (85/125): src/TermRacer.Storage/ReplayFormat.cs
-Processing (86/125): src/TermRacer.Storage/TermRacer.Storage.csproj
-Processing (87/125): src/TermRacer.Storage/Tsv.cs
-Processing (88/125): src/TermRacer.Tui/GameView.cs
-Processing (89/125): src/TermRacer.Tui/KeyMap.cs
-Processing (90/125): src/TermRacer.Tui/Program.cs
-Processing (91/125): src/TermRacer.Tui/TermRacer.Tui.csproj
-Processing (92/125): src/TermRacer.Tui/TerminalColors.cs
-Processing (93/125): tests/TermRacer.Core.Tests/AutopilotTests.cs
-Processing (94/125): tests/TermRacer.Core.Tests/AutopilotTrainerTests.cs
-Processing (95/125): tests/TermRacer.Core.Tests/CarPhysicsTests.cs
-Processing (96/125): tests/TermRacer.Core.Tests/DriverControlsTests.cs
-Processing (97/125): tests/TermRacer.Core.Tests/FixedStepClockTests.cs
-Processing (98/125): tests/TermRacer.Core.Tests/Fixtures.cs
-Processing (99/125): tests/TermRacer.Core.Tests/GameTests.cs
-Processing (100/125): tests/TermRacer.Core.Tests/GeometryTests.cs
-Processing (101/125): tests/TermRacer.Core.Tests/LapHistoryTests.cs
-Processing (102/125): tests/TermRacer.Core.Tests/LapTrackerTests.cs
-Processing (103/125): tests/TermRacer.Core.Tests/RacingLineTests.cs
-Processing (104/125): tests/TermRacer.Core.Tests/ReplayTests.cs
-Processing (105/125): tests/TermRacer.Core.Tests/TermRacer.Core.Tests.csproj
-Processing (106/125): tests/TermRacer.Core.Tests/TrackIdTests.cs
-Processing (107/125): tests/TermRacer.Core.Tests/TrackTests.cs
-Processing (108/125): tests/TermRacer.Core.Tests/Vec2Tests.cs
-Processing (109/125): tests/TermRacer.Core.Tests/WallsTests.cs
-Processing (110/125): tests/TermRacer.Rendering.Tests/CameraTests.cs
-Processing (111/125): tests/TermRacer.Rendering.Tests/CellBufferTests.cs
-Processing (112/125): tests/TermRacer.Rendering.Tests/Fixtures.cs
-Processing (113/125): tests/TermRacer.Rendering.Tests/FrameDiffTests.cs
-Processing (114/125): tests/TermRacer.Rendering.Tests/PixelCanvasTests.cs
-Processing (115/125): tests/TermRacer.Rendering.Tests/SceneRendererTests.cs
-Processing (116/125): tests/TermRacer.Rendering.Tests/TermRacer.Rendering.Tests.csproj
-Processing (117/125): tests/TermRacer.Rendering.Tests/TimeFormatTests.cs
-Processing (118/125): tests/TermRacer.Storage.Tests/AutopilotFormatTests.cs
-Processing (119/125): tests/TermRacer.Storage.Tests/DataDirectoryTests.cs
-Processing (120/125): tests/TermRacer.Storage.Tests/FileRecordStoreTests.cs
-Processing (121/125): tests/TermRacer.Storage.Tests/Fixtures.cs
-Processing (122/125): tests/TermRacer.Storage.Tests/LapLogFormatTests.cs
-Processing (123/125): tests/TermRacer.Storage.Tests/ReplayFormatTests.cs
-Processing (124/125): tests/TermRacer.Storage.Tests/TemporaryDirectory.cs
-Processing (125/125): tests/TermRacer.Storage.Tests/TermRacer.Storage.Tests.csproj
+Found 127 files to export
+Processing (1/127): .github/dependabot.yml
+Processing (2/127): .github/workflows/ci.yml
+Processing (3/127): .github/workflows/release.yml
+Processing (4/127): .gitignore
+Processing (5/127): Directory.Build.props
+Processing (6/127): Directory.Packages.props
+Processing (7/127): README.md
+Processing (8/127): TermRacer.slnx
+Processing (9/127): docs/architecture.md
+Processing (10/127): docs/data-files.md
+Processing (11/127): docs/llm/vendor/claude/1.md
+Processing (12/127): docs/llm/vendor/claude/2.md
+Processing (13/127): docs/llm/vendor/gemini/1.md
+Processing (14/127): export.sh
+Processing (15/127): global.json
+Processing (16/127): src/TermRacer.Core/Autopilot.cs
+Processing (17/127): src/TermRacer.Core/AutopilotModel.cs
+Processing (18/127): src/TermRacer.Core/AutopilotTrainer.cs
+Processing (19/127): src/TermRacer.Core/CarPhysics.cs
+Processing (20/127): src/TermRacer.Core/CarSpec.cs
+Processing (21/127): src/TermRacer.Core/CarState.cs
+Processing (22/127): src/TermRacer.Core/Circuits.cs
+Processing (23/127): src/TermRacer.Core/CompletedLap.cs
+Processing (24/127): src/TermRacer.Core/ControlInput.cs
+Processing (25/127): src/TermRacer.Core/Corner.cs
+Processing (26/127): src/TermRacer.Core/CornerFactor.cs
+Processing (27/127): src/TermRacer.Core/CornerMap.cs
+Processing (28/127): src/TermRacer.Core/DriveControl.cs
+Processing (29/127): src/TermRacer.Core/Driver.cs
+Processing (30/127): src/TermRacer.Core/DriverControls.cs
+Processing (31/127): src/TermRacer.Core/FixedStepClock.cs
+Processing (32/127): src/TermRacer.Core/Game.cs
+Processing (33/127): src/TermRacer.Core/GameKey.cs
+Processing (34/127): src/TermRacer.Core/GameScreen.cs
+Processing (35/127): src/TermRacer.Core/Gate.cs
+Processing (36/127): src/TermRacer.Core/Geometry.cs
+Processing (37/127): src/TermRacer.Core/IRecordStore.cs
+Processing (38/127): src/TermRacer.Core/LapEvent.cs
+Processing (39/127): src/TermRacer.Core/LapHistory.cs
+Processing (40/127): src/TermRacer.Core/LapRecord.cs
+Processing (41/127): src/TermRacer.Core/LapRecorder.cs
+Processing (42/127): src/TermRacer.Core/LapTracker.cs
+Processing (43/127): src/TermRacer.Core/MemoryRecordStore.cs
+Processing (44/127): src/TermRacer.Core/MenuEntry.cs
+Processing (45/127): src/TermRacer.Core/Pose.cs
+Processing (46/127): src/TermRacer.Core/RaceMode.cs
+Processing (47/127): src/TermRacer.Core/RacePhase.cs
+Processing (48/127): src/TermRacer.Core/RaceSession.cs
+Processing (49/127): src/TermRacer.Core/RacingLine.cs
+Processing (50/127): src/TermRacer.Core/Replay.cs
+Processing (51/127): src/TermRacer.Core/ReplayPlayer.cs
+Processing (52/127): src/TermRacer.Core/ReplaySample.cs
+Processing (53/127): src/TermRacer.Core/SpeedProfile.cs
+Processing (54/127): src/TermRacer.Core/Surface.cs
+Processing (55/127): src/TermRacer.Core/TelemetryFrame.cs
+Processing (56/127): src/TermRacer.Core/TermRacer.Core.csproj
+Processing (57/127): src/TermRacer.Core/Track.cs
+Processing (58/127): src/TermRacer.Core/TrackDefinition.cs
+Processing (59/127): src/TermRacer.Core/TrackProjection.cs
+Processing (60/127): src/TermRacer.Core/TrackSection.cs
+Processing (61/127): src/TermRacer.Core/Vec2.cs
+Processing (62/127): src/TermRacer.Core/Walls.cs
+Processing (63/127): src/TermRacer.Rendering/Camera.cs
+Processing (64/127): src/TermRacer.Rendering/Cell.cs
+Processing (65/127): src/TermRacer.Rendering/CellBuffer.cs
+Processing (66/127): src/TermRacer.Rendering/CellRun.cs
+Processing (67/127): src/TermRacer.Rendering/ChaseCamera.cs
+Processing (68/127): src/TermRacer.Rendering/FrameDiff.cs
+Processing (69/127): src/TermRacer.Rendering/Hud.cs
+Processing (70/127): src/TermRacer.Rendering/Palette.cs
+Processing (71/127): src/TermRacer.Rendering/PixelCanvas.cs
+Processing (72/127): src/TermRacer.Rendering/PixelFont.cs
+Processing (73/127): src/TermRacer.Rendering/Rgb.cs
+Processing (74/127): src/TermRacer.Rendering/SceneRenderer.cs
+Processing (75/127): src/TermRacer.Rendering/TermRacer.Rendering.csproj
+Processing (76/127): src/TermRacer.Rendering/TimeFormat.cs
+Processing (77/127): src/TermRacer.Rendering/TrackGeometry.cs
+Processing (78/127): src/TermRacer.Rendering/WorldPainter.cs
+Processing (79/127): src/TermRacer.Rendering/WorldQuad.cs
+Processing (80/127): src/TermRacer.Storage/AutopilotFormat.cs
+Processing (81/127): src/TermRacer.Storage/DataDirectory.cs
+Processing (82/127): src/TermRacer.Storage/DataLocation.cs
+Processing (83/127): src/TermRacer.Storage/DataSource.cs
+Processing (84/127): src/TermRacer.Storage/FileRecordStore.cs
+Processing (85/127): src/TermRacer.Storage/LapLog.cs
+Processing (86/127): src/TermRacer.Storage/LapLogFormat.cs
+Processing (87/127): src/TermRacer.Storage/ReplayFormat.cs
+Processing (88/127): src/TermRacer.Storage/TermRacer.Storage.csproj
+Processing (89/127): src/TermRacer.Storage/Tsv.cs
+Processing (90/127): src/TermRacer.Tui/GameView.cs
+Processing (91/127): src/TermRacer.Tui/KeyMap.cs
+Processing (92/127): src/TermRacer.Tui/Program.cs
+Processing (93/127): src/TermRacer.Tui/TermRacer.Tui.csproj
+Processing (94/127): src/TermRacer.Tui/TerminalColors.cs
+Processing (95/127): tests/TermRacer.Core.Tests/AutopilotTests.cs
+Processing (96/127): tests/TermRacer.Core.Tests/AutopilotTrainerTests.cs
+Processing (97/127): tests/TermRacer.Core.Tests/CarPhysicsTests.cs
+Processing (98/127): tests/TermRacer.Core.Tests/DriverControlsTests.cs
+Processing (99/127): tests/TermRacer.Core.Tests/FixedStepClockTests.cs
+Processing (100/127): tests/TermRacer.Core.Tests/Fixtures.cs
+Processing (101/127): tests/TermRacer.Core.Tests/GameTests.cs
+Processing (102/127): tests/TermRacer.Core.Tests/GeometryTests.cs
+Processing (103/127): tests/TermRacer.Core.Tests/LapHistoryTests.cs
+Processing (104/127): tests/TermRacer.Core.Tests/LapTrackerTests.cs
+Processing (105/127): tests/TermRacer.Core.Tests/RacingLineTests.cs
+Processing (106/127): tests/TermRacer.Core.Tests/ReplayTests.cs
+Processing (107/127): tests/TermRacer.Core.Tests/TermRacer.Core.Tests.csproj
+Processing (108/127): tests/TermRacer.Core.Tests/TrackIdTests.cs
+Processing (109/127): tests/TermRacer.Core.Tests/TrackTests.cs
+Processing (110/127): tests/TermRacer.Core.Tests/Vec2Tests.cs
+Processing (111/127): tests/TermRacer.Core.Tests/WallsTests.cs
+Processing (112/127): tests/TermRacer.Rendering.Tests/CameraTests.cs
+Processing (113/127): tests/TermRacer.Rendering.Tests/CellBufferTests.cs
+Processing (114/127): tests/TermRacer.Rendering.Tests/Fixtures.cs
+Processing (115/127): tests/TermRacer.Rendering.Tests/FrameDiffTests.cs
+Processing (116/127): tests/TermRacer.Rendering.Tests/PixelCanvasTests.cs
+Processing (117/127): tests/TermRacer.Rendering.Tests/SceneRendererTests.cs
+Processing (118/127): tests/TermRacer.Rendering.Tests/TermRacer.Rendering.Tests.csproj
+Processing (119/127): tests/TermRacer.Rendering.Tests/TimeFormatTests.cs
+Processing (120/127): tests/TermRacer.Storage.Tests/AutopilotFormatTests.cs
+Processing (121/127): tests/TermRacer.Storage.Tests/DataDirectoryTests.cs
+Processing (122/127): tests/TermRacer.Storage.Tests/FileRecordStoreTests.cs
+Processing (123/127): tests/TermRacer.Storage.Tests/Fixtures.cs
+Processing (124/127): tests/TermRacer.Storage.Tests/LapLogFormatTests.cs
+Processing (125/127): tests/TermRacer.Storage.Tests/ReplayFormatTests.cs
+Processing (126/127): tests/TermRacer.Storage.Tests/TemporaryDirectory.cs
+Processing (127/127): tests/TermRacer.Storage.Tests/TermRacer.Storage.Tests.csproj
 
 Export completed successfully!
 Output file: /home/kushal/src/dotnet/TermRacer/docs/llm/dump.txt
-Total source size: 0.26 MB across 125 files
+Total source size: 0.30 MB across 127 files
 
-real	0m1.740s
-user	0m0.858s
-sys	0m1.226s
+real	0m1.806s
+user	0m0.908s
+sys	0m1.241s
 Restore complete (0.5s)
 
 Build succeeded in 0.6s
@@ -217,9 +304,9 @@ Project 'TermRacer.Storage.Tests' has the following package references
    > xunit.v3             4.0.1       4.0.1   
 
 
-real	0m1.808s
-user	0m1.791s
-sys	0m0.476s
+real	0m1.860s
+user	0m1.881s
+sys	0m0.480s
 Restore complete (0.5s)
 
 Build succeeded in 0.6s
@@ -230,16 +317,32 @@ The following sources were used:
 The given project `TermRacer.Core` has no updates given the current sources.
 The given project `TermRacer.Rendering` has no updates given the current sources.
 The given project `TermRacer.Storage` has no updates given the current sources.
-The given project `TermRacer.Tui` has no updates given the current sources.
-The given project `TermRacer.Core.Tests` has no updates given the current sources.
-The given project `TermRacer.Rendering.Tests` has no updates given the current sources.
-The given project `TermRacer.Storage.Tests` has no updates given the current sources.
+Project `TermRacer.Tui` has the following updates to its packages
+   [net10.0]: 
+   Top-level Package      Requested   Resolved   Latest
+   > Terminal.Gui         2.5.0       2.5.0      2.6.0 
 
-real	0m3.692s
-user	0m2.579s
-sys	0m0.472s
+Project `TermRacer.Core.Tests` has the following updates to its packages
+   [net10.0]: 
+   Top-level Package      Requested   Resolved   Latest
+   > xunit.v3             4.0.1       4.0.1      4.0.4 
 
-real	30m17.460s
-user	6m32.816s
-sys	1m5.647s
+Project `TermRacer.Rendering.Tests` has the following updates to its packages
+   [net10.0]: 
+   Top-level Package      Requested   Resolved   Latest
+   > xunit.v3             4.0.1       4.0.1      4.0.4 
+
+Project `TermRacer.Storage.Tests` has the following updates to its packages
+   [net10.0]: 
+   Top-level Package      Requested   Resolved   Latest
+   > xunit.v3             4.0.1       4.0.1      4.0.4 
+
+
+real	0m3.658s
+user	0m2.602s
+sys	0m0.507s
+
+real	0m37.773s
+user	0m9.463s
+sys	0m0.903s
 kushal@fedora:~/src/dotnet/TermRacer$ 
