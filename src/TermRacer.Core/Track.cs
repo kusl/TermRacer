@@ -171,7 +171,12 @@ public sealed class Track
         text.Append(CultureInfo.InvariantCulture, $"|{definition.HalfWidth:R}|{definition.Runoff:R}|{definition.Spacing:R}|{definition.Checkpoints}|{definition.StartOffset:R}");
         foreach (var section in definition.Sections)
         {
-            text.Append(CultureInfo.InvariantCulture, $"|{section.Length:R},{section.Radius:R},{section.Degrees:R}");
+            var (radius, degrees) = section switch
+            {
+                Straight => (0.0, 0.0),
+                Arc arc => (arc.Radius, arc.Degrees),
+            };
+            text.Append(CultureInfo.InvariantCulture, $"|{section.Length:R},{radius:R},{degrees:R}");
         }
 
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(text.ToString()));
@@ -197,17 +202,18 @@ public sealed class Track
         return trimmed.Length > 0 ? trimmed : "track";
     }
 
-    private static (Vec2 Position, double Heading) Advance(Vec2 position, double heading, TrackSection section, double distance)
+    private static (Vec2 Position, double Heading) Advance(Vec2 position, double heading, TrackSection section, double distance) => section switch
     {
-        if (!section.IsArc)
-        {
-            return (position + Vec2.FromAngle(heading) * distance, heading);
-        }
+        Straight => (position + Vec2.FromAngle(heading) * distance, heading),
+        Arc arc => Turn(position, heading, arc, distance),
+    };
 
-        var sign = Math.Sign(section.Degrees);
-        var center = position + Vec2.FromAngle(heading).Perpendicular * (section.Radius * sign);
-        var turned = heading + sign * distance / section.Radius;
-        return (center - Vec2.FromAngle(turned).Perpendicular * (section.Radius * sign), turned);
+    private static (Vec2 Position, double Heading) Turn(Vec2 position, double heading, Arc arc, double distance)
+    {
+        var sign = Math.Sign(arc.Degrees);
+        var center = position + Vec2.FromAngle(heading).Perpendicular * (arc.Radius * sign);
+        var turned = heading + sign * distance / arc.Radius;
+        return (center - Vec2.FromAngle(turned).Perpendicular * (arc.Radius * sign), turned);
     }
 
     private void Consider(int i, Vec2 position, ref int best, ref double bestT, ref double bestDistance)

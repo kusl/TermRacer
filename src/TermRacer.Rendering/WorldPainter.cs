@@ -6,6 +6,7 @@ public static class WorldPainter
 {
     private static readonly Vec2[] Body = [new(0.5, -0.3), new(0.5, 0.3), new(0.3, 0.5), new(-0.5, 0.5), new(-0.5, -0.5), new(0.3, -0.5)];
     private static readonly Vec2[] Nose = [new(0.5, -0.3), new(0.5, 0.3), new(0.3, 0.5), new(0.22, 0.5), new(0.22, -0.5), new(0.3, -0.5)];
+    private static readonly Vec2[] Tail = [new(-0.32, -0.5), new(-0.32, 0.5), new(-0.5, 0.5), new(-0.5, -0.5)];
     private static readonly Vec2[] Cabin = [new(0.1, -0.3), new(0.1, 0.3), new(-0.24, 0.3), new(-0.24, -0.3)];
 
     public static void PaintTrack(PixelCanvas canvas, Camera camera, TrackGeometry geometry, bool detailed)
@@ -20,6 +21,7 @@ public static class WorldPainter
         Paint(canvas, camera, geometry.Asphalt, null);
         if (detailed)
         {
+            Paint(canvas, camera, geometry.EdgeLines, null);
             Paint(canvas, camera, geometry.Curbs, null);
             Paint(canvas, camera, geometry.Checker, null);
             return;
@@ -30,7 +32,38 @@ public static class WorldPainter
         canvas.DrawLine(camera.ToPixel(track.Point(0) - across), camera.ToPixel(track.Point(0) + across), Palette.Cream);
     }
 
-    public static void PaintCar(PixelCanvas canvas, Camera camera, in CarState car, CarSpec spec, bool autopilot, double scale, bool shadow)
+    public static void PaintGuide(PixelCanvas canvas, Camera camera, RacingLine line, SpeedProfile pace, in CarState car)
+    {
+        const int near = 3;
+        const int far = 60;
+        const int stride = 3;
+        var speed = car.Speed;
+        var (start, _) = line.Locate(car.Position);
+        for (var ahead = near; ahead < far; ahead++)
+        {
+            var index = line.Track.Wrap(start + ahead);
+            if (index % stride == 0)
+            {
+                canvas.DrawLine(camera.ToPixel(line.Point(index)), camera.ToPixel(line.Point(index + 1)), GuideColor(speed - pace[index]));
+            }
+        }
+    }
+
+    public static Rgb GuideColor(double excess) => excess switch
+    {
+        <= 0 => Palette.Ahead,
+        < 5 => Palette.Orange,
+        _ => Palette.Warning,
+    };
+
+    public static Rgb? TailLight(double brake, double speed) => speed switch
+    {
+        < -0.3 => Palette.Cream,
+        _ when brake > Hud.PedalThreshold => Palette.Warning,
+        _ => null,
+    };
+
+    public static void PaintCar(PixelCanvas canvas, Camera camera, in CarState car, CarSpec spec, bool autopilot, double scale, bool shadow, Rgb? tailLight = null)
     {
         Span<Vec2> corners = stackalloc Vec2[Body.Length];
         if (shadow)
@@ -46,6 +79,12 @@ public static class WorldPainter
         var cabin = corners[..Cabin.Length];
         Shape(cabin, Cabin, camera, car, spec, scale, Vec2.Zero);
         canvas.FillPolygon(cabin, autopilot ? Palette.Cream : Palette.Cockpit);
+        if (tailLight is { } light)
+        {
+            var tail = corners[..Tail.Length];
+            Shape(tail, Tail, camera, car, spec, scale, Vec2.Zero);
+            canvas.FillPolygon(tail, light);
+        }
     }
 
     public static void PaintGhost(PixelCanvas canvas, Camera camera, in CarState car, CarSpec spec)

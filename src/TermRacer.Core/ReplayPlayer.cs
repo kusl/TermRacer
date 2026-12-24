@@ -12,7 +12,7 @@ public sealed class ReplayPlayer(LapRecord record, Replay replay, Replay? ghost 
 
     public Replay Replay => replay;
 
-    public Replay? Ghost => ghost;
+    public Replay? Ghost { get; set; } = ghost;
 
     public double Time { get; private set; }
 
@@ -26,9 +26,9 @@ public sealed class ReplayPlayer(LapRecord record, Replay replay, Replay? ghost 
 
     public CarState Car => replay.CarAt(Time);
 
-    public CarState? GhostCar => ghost is { } other && Time <= other.LapTime ? other.CarAt(Time) : null;
+    public CarState? GhostCar => Ghost is { } other && Time <= other.LapTime ? other.CarAt(Time) : null;
 
-    public double? GhostGap => ghost?.TimeAt(Sample.Distance) is { } at ? Time - at : null;
+    public double? GhostGap => Ghost?.TimeAt(Sample.Distance) is { } at ? Time - at : null;
 
     public void Advance(double seconds)
     {
@@ -42,12 +42,17 @@ public sealed class ReplayPlayer(LapRecord record, Replay replay, Replay? ghost 
     {
         if (AtEnd)
         {
-            Time = 0;
-            Paused = false;
+            Restart();
             return;
         }
 
         Paused = !Paused;
+    }
+
+    public void Restart()
+    {
+        Time = 0;
+        Paused = false;
     }
 
     public void Seek(double seconds) => Time = Math.Clamp(Time + seconds, 0, replay.LapTime);

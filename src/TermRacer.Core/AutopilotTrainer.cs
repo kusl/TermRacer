@@ -99,7 +99,7 @@ public sealed class AutopilotTrainer
         saved.TrackId == line.Track.Id
         && saved.Corners.SequenceEqual(Map.Corners)
         && saved.Factors.Count == Map.Count
-        && saved.Factors.All(factor => Usable(factor.Safe) && Usable(factor.Trial) && factor.Limit >= MinFactor);
+        && saved.Factors.All(factor => Usable(factor.Safe) && Usable(factor.Trial) && factor.Limit >= Math.Max(factor.Safe, factor.Trial));
 
     private static bool Usable(double value) => value is >= MinFactor and <= MaxFactor;
 }

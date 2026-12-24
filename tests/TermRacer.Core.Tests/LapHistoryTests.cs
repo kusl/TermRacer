@@ -22,6 +22,14 @@ public sealed class LapHistoryTests
     }
 
     [Fact]
+    public void FastestReplaysCanBeLimitedToADriver()
+    {
+        var history = new LapHistory(TrackId, [Lap(1, 58, driver: Driver.Manual), Lap(2, 50), Lap(3, 56, driver: Driver.Manual), Lap(4, 40, driver: Driver.Manual)], ["r1", "r2", "r3"]);
+        Assert.Equal(["r2", "r3", "r1"], history.FastestWithReplay(false).Select(lap => lap.Replay));
+        Assert.Equal(["r3", "r1"], history.FastestWithReplay(false, Driver.Manual).Select(lap => lap.Replay));
+    }
+
+    [Fact]
     public void ReplayListIsNewestFirstAndOnlyListsSavedFiles()
     {
         var history = new LapHistory(TrackId, [Lap(1, 58), Lap(2, 57), Lap(3, 56)], ["r1", "r3"]);

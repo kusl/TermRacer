@@ -20,7 +20,7 @@ public sealed class SceneRendererTests
     {
         var game = Fixtures.FinishedGame();
         var renderer = new SceneRenderer(Fixtures.Track);
-        foreach (var candidate in new[] { Fixtures.NewGame(), RacingGame(), game, Fixtures.BackOnTheMenu(), Fixtures.ReplayList(), Fixtures.WatchingReplay(), Fixtures.ChasingGhost(), EmptyReplayList() })
+        foreach (var candidate in new[] { Fixtures.NewGame(), Fixtures.RacingGame(), Fixtures.PausedGame(), game, Fixtures.BackOnTheMenu(), Fixtures.ReplayList(), Fixtures.WatchingReplay(), Fixtures.ChasingGhost(), Fixtures.LostReplay(), EmptyReplayList() })
         {
             var buffer = new CellBuffer(SceneRenderer.MinColumns, SceneRenderer.MinRows);
             renderer.Render(candidate, buffer);
@@ -33,7 +33,7 @@ public sealed class SceneRendererTests
     [Fact]
     public void UnchangedStateRendersIdenticalFrames()
     {
-        var game = RacingGame();
+        var game = Fixtures.RacingGame();
         var renderer = new SceneRenderer(Fixtures.Track);
         var first = new CellBuffer(130, 42);
         var second = new CellBuffer(130, 42);
@@ -47,7 +47,7 @@ public sealed class SceneRendererTests
     [Fact]
     public void DrivingRedrawsOnlyPartOfTheScreen()
     {
-        var game = RacingGame();
+        var game = Fixtures.RacingGame();
         var renderer = new SceneRenderer(Fixtures.Track);
         var first = new CellBuffer(120, 40);
         var second = new CellBuffer(120, 40);
@@ -74,7 +74,7 @@ public sealed class SceneRendererTests
     [Fact]
     public void HudShowsModeAndAutopilotBadge()
     {
-        var game = RacingGame();
+        var game = Fixtures.RacingGame();
         game.Press(GameKey.ToggleAutopilot);
         var buffer = new CellBuffer(120, 40);
         new SceneRenderer(Fixtures.Track).Render(game, buffer);
@@ -166,22 +166,103 @@ public sealed class SceneRendererTests
         Assert.Contains("Ghost off", hidden.RowText(0));
     }
 
+    [Fact]
+    public void PausedRacesSayHowToGoOn()
+    {
+        var text = Render(Fixtures.PausedGame());
+        Assert.Contains("Paused", text);
+        Assert.Contains("P resume", text);
+        Assert.Contains("R restart", text);
+    }
+
+    [Fact]
+    public void ResultsDescribeTheLap()
+    {
+        var text = Render(Fixtures.FinishedGame());
+        Assert.Contains("autopilot, clean lap", text);
+        Assert.Contains("R again", text);
+        Assert.Contains("V replay", text);
+    }
+
+    [Fact]
+    public void ResultsOfferTheReplayOnlyWhenItWasSaved()
+    {
+        var game = Fixtures.FinishedGame(new ReadOnlyStore());
+        Assert.Null(game.LastRecord!.Replay);
+        Assert.DoesNotContain("V replay", Render(game));
+        Fixtures.Settle(game);
+        game.Press(GameKey.Watch);
+        Assert.Equal(GameScreen.Results, game.Screen);
+    }
+
+    [Fact]
+    public void ResultsMeasureYouAgainstYourself()
+    {
+        var store = new MemoryRecordStore();
+        store.AppendLap(new LapRecord(DateTimeOffset.UnixEpoch, Fixtures.Track.Id, RaceMode.SingleLap, 1, Driver.Autopilot, 40));
+        var first = Fixtures.DrivenByHand(store);
+        Assert.Equal(Driver.Manual, first.LastRecord!.Driver);
+        var text = Render(first);
+        Assert.Contains("Record 0:40.000   +", text);
+        Assert.Contains("Your first lap from this start", text);
+        store.AppendLap(new LapRecord(DateTimeOffset.UnixEpoch, Fixtures.Track.Id, RaceMode.SingleLap, 1, Driver.Manual, 45));
+        Assert.Contains("Your best 0:45.000   +", Render(Fixtures.DrivenByHand(store)));
+    }
+
+    [Fact]
+    public void LostReplaysAreExplainedInTheList() => Assert.Contains("could not be read", Render(Fixtures.LostReplay()));
+
+    [Fact]
+    public void DemoCarIsVisibleOnTheSmallestMenu()
+    {
+        var game = Fixtures.NewGame();
+        var renderer = new SceneRenderer(Fixtures.Track);
+        var buffer = new CellBuffer(SceneRenderer.MinColumns, SceneRenderer.MinRows);
+        for (var i = 0; i < 200; i++)
+        {
+            game.Advance(0.25);
+            renderer.Render(game, buffer);
+            var nose = Enumerable.Range(13, 14).Any(y => Enumerable.Range(0, buffer.Width).Any(x => buffer[x, y].Foreground == Palette.Orange || buffer[x, y].Background == Palette.Orange));
+            Assert.True(nose, $"Demo car missing at {game.Demo.Time:0.0} s");
+        }
+    }
+
+    [Fact]
+    public void SmallTerminalPromptFitsNarrowWindows()
+    {
+        var buffer = new CellBuffer(40, 10);
+        new SceneRenderer(Fixtures.Track).Render(Fixtures.NewGame(), buffer);
+        var text = Fixtures.Text(buffer);
+        Assert.Contains("40 × 10 now, 120 × 40 needed", text);
+        Assert.Contains("Resize to continue, Esc to quit", text);
+    }
+
+    [Fact]
+    public void GuideIsDrawnOnlyWhenAskedFor()
+    {
+        var game = Fixtures.RacingGame();
+        var renderer = new SceneRenderer(Fixtures.Track);
+        var plain = new CellBuffer(120, 40);
+        var guided = new CellBuffer(120, 40);
+        renderer.Render(game, plain);
+        game.Press(GameKey.ToggleGuide);
+        renderer.Render(game, guided);
+        var runs = new List<CellRun>();
+        FrameDiff.Compute(plain, guided, runs);
+        Assert.InRange(FrameDiff.CellCount(runs), 5, 120);
+    }
+
+    private static string Render(Game game)
+    {
+        var buffer = new CellBuffer(SceneRenderer.MinColumns, SceneRenderer.MinRows);
+        new SceneRenderer(Fixtures.Track).Render(game, buffer);
+        return Fixtures.Text(buffer);
+    }
+
     private static Game EmptyReplayList()
     {
         var game = Fixtures.NewGame();
-        game.Press(GameKey.Down);
-        game.Press(GameKey.Down);
-        Fixtures.Settle(game);
-        game.Press(GameKey.Confirm);
-        return game;
-    }
-
-    private static Game RacingGame()
-    {
-        var game = Fixtures.NewGame();
-        game.Press(GameKey.Confirm);
-        game.Press(GameKey.Up);
-        game.Advance(2);
+        Fixtures.OpenReplays(game);
         return game;
     }
 }

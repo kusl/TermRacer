@@ -80,5 +80,5 @@ public sealed class TrackTests
 
     [Fact]
     public void OpenLayoutIsRejected() =>
-        Assert.Throws<ArgumentException>(() => Track.Build(new TrackDefinition("Open", Vec2.Zero, 0, [TrackSection.Straight(100), TrackSection.Arc(30, 90)])));
+        Assert.Throws<ArgumentException>(() => Track.Build(new TrackDefinition("Open", Vec2.Zero, 0, [new Straight(100), new Arc(30, 90)])));
 }

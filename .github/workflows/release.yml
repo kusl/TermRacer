@@ -15,15 +15,11 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: true
 
 jobs:
-  test:
-    name: Test
-    uses: ./.github/workflows/ci.yml
-
-  publish:
-    name: Publish (${{ matrix.rid }})
-    needs: test
+  build:
+    name: Build (${{ matrix.rid }})
+    continue-on-error: true
     strategy:
-      fail-fast: true
+      fail-fast: false
       matrix:
         include:
           - rid: linux-x64
@@ -39,12 +35,16 @@ jobs:
           - rid: win-arm64
             os: windows-latest
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
 
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
+
+      - name: Test
+        run: dotnet test --configuration Release
 
       - name: Publish
         shell: bash
@@ -87,16 +87,39 @@ jobs:
 
   release:
     name: Release
-    needs: publish
+    needs: build
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
+    env:
+      TARGETS: linux-x64 linux-arm64 osx-x64 osx-arm64 win-x64 win-arm64
     steps:
       - uses: actions/download-artifact@v8
         with:
           pattern: termracer-*
           path: dist
           merge-multiple: true
+
+      - name: Check targets
+        id: targets
+        run: |
+          mkdir -p dist
+          missing=""
+          for target in ${TARGETS}; do
+            if ! compgen -G "dist/termracer-${VERSION}-${target}.*" > /dev/null; then
+              missing="${missing:+${missing}, }${target}"
+            fi
+          done
+          if ! compgen -G "dist/termracer-*" > /dev/null; then
+            echo "::error::No target could be built, so there is nothing to release."
+            exit 1
+          fi
+          if [ -n "${missing}" ]; then
+            echo "::warning::Releasing without ${missing}."
+          fi
+          echo "missing=${missing}" >> "${GITHUB_OUTPUT}"
 
       - name: Checksums
         working-directory: dist
@@ -107,6 +130,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           HEAD_MESSAGE: ${{ github.event.head_commit.message }}
+          MISSING: ${{ steps.targets.outputs.missing }}
         run: |
           tag="v${VERSION}"
           tip="$(gh api "repos/${GH_REPO}/commits/${GITHUB_REF_NAME}" --jq .sha)"
@@ -114,13 +138,22 @@ jobs:
           if [ "${tip}" = "${GITHUB_SHA}" ]; then
             latest=true
           fi
+          {
+            if [ -n "${HEAD_MESSAGE}" ]; then
+              printf '%s\n\n' "${HEAD_MESSAGE}"
+            fi
+            if [ -n "${MISSING}" ]; then
+              printf '**Not in this release:** %s. The build or its tests failed there.\n\n' "${MISSING}"
+            fi
+            gh api "repos/${GH_REPO}/releases/generate-notes" -f tag_name="${tag}" -f target_commitish="${GITHUB_SHA}" --jq .body
+          } > notes.md
           if gh release view "${tag}" > /dev/null 2>&1; then
             gh release upload "${tag}" dist/* --clobber
+            gh release edit "${tag}" --notes-file notes.md
           else
             gh release create "${tag}" dist/* \
               --target "${GITHUB_SHA}" \
               --title "TermRacer ${VERSION}" \
-              --notes "${HEAD_MESSAGE}" \
-              --generate-notes \
+              --notes-file notes.md \
               --latest="${latest}"
           fi

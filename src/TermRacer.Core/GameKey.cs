@@ -9,6 +9,10 @@ public enum GameKey
     Confirm,
     ToggleAutopilot,
     ToggleGhost,
+    ToggleGuide,
+    Pause,
+    Restart,
+    Watch,
     Back,
     Exit,
 }

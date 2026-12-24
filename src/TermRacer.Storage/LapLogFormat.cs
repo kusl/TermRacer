@@ -93,8 +93,8 @@ public static class LapLogFormat
             return null;
         }
 
-        var walls = Field("wall_hits") is { } wallText && Tsv.TryInteger(wallText, out var parsedWalls) ? parsedWalls : 0;
-        var offTrack = Field("off_track_seconds") is { } offText && Tsv.TryNumber(offText, out var parsedOff) && !double.IsInfinity(parsedOff) ? parsedOff : 0;
+        var walls = Field("wall_hits") is { } wallText && Tsv.TryInteger(wallText, out var parsedWalls) ? Math.Max(0, parsedWalls) : 0;
+        var offTrack = Field("off_track_seconds") is { } offText && Tsv.TryNumber(offText, out var parsedOff) && !double.IsInfinity(parsedOff) ? Math.Max(0, parsedOff) : 0;
         var replay = Field("replay") is { Length: > 0 } name && name != "-" ? name : null;
         return new LapRecord(recorded, track, mode, lap, driver, seconds, walls, offTrack, replay);
     }

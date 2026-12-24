@@ -20,16 +20,17 @@ internal sealed class GameView : Runnable
     private CellBuffer front = new(0, 0);
     private CellBuffer back = new(0, 0);
     private bool fullRedraw = true;
+    private bool stale = true;
 
     public GameView(IApplication app, Game game, string version)
     {
         this.game = game;
         renderer = new SceneRenderer(game.Track) { Version = version };
         Title = "TermRacer";
-        app.ScreenChanged += (_, _) => fullRedraw = true;
+        app.ScreenChanged += (_, _) => RedrawEverything();
         if (app.Driver is { } driver)
         {
-            driver.ClearedContents += (_, _) => fullRedraw = true;
+            driver.ClearedContents += (_, _) => RedrawEverything();
         }
 
         app.AddTimeout(TickInterval, Tick);
@@ -78,12 +79,13 @@ internal sealed class GameView : Runnable
             return false;
         }
 
-        if (key.EventType == KeyEventType.Repeat && gameKey is GameKey.Confirm or GameKey.ToggleAutopilot or GameKey.ToggleGhost or GameKey.Back)
+        if (key.EventType == KeyEventType.Repeat && gameKey is not (GameKey.Up or GameKey.Down or GameKey.Left or GameKey.Right))
         {
             return true;
         }
 
         game.Press(gameKey);
+        stale = true;
         if (game.ExitRequested)
         {
             RequestStop();
@@ -107,7 +109,8 @@ internal sealed class GameView : Runnable
     {
         var elapsed = stopwatch.Elapsed.TotalSeconds;
         stopwatch.Restart();
-        game.Paused = !SceneRenderer.Fits(Viewport.Width, Viewport.Height);
+        game.Suspended = !SceneRenderer.Fits(Viewport.Width, Viewport.Height);
+        var animating = game.Animating;
         game.Advance(elapsed);
         if (game.ExitRequested)
         {
@@ -115,8 +118,19 @@ internal sealed class GameView : Runnable
             return false;
         }
 
-        SetNeedsDraw();
+        if (animating || stale)
+        {
+            stale = false;
+            SetNeedsDraw();
+        }
+
         return true;
+    }
+
+    private void RedrawEverything()
+    {
+        fullRedraw = true;
+        stale = true;
     }
 
     private void WriteRuns()

@@ -41,7 +41,7 @@ public static class ReplayFormat
 
     public static Replay? Read(TextReader reader)
     {
-        var header = new Dictionary<string, string>(StringComparer.Ordinal);
+        Dictionary<string, string> header = [with(StringComparer.Ordinal)];
         var samples = new List<ReplaySample>();
         var inSamples = false;
         while (reader.ReadLine() is { } raw)

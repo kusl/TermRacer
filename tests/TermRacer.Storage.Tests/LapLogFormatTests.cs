@@ -47,6 +47,18 @@ public sealed class LapLogFormatTests
         Assert.Contains("# unreadable: garbage\tline", LapLogFormat.Lines(log.Records, log.Unreadable));
     }
 
+    [Fact]
+    public void ImpossibleCountsDoNotCostTheLap()
+    {
+        var row = LapLogFormat.Format(Fixtures.Lap()).Replace("\t1\t0.25\t", "\t-3\t-1.5\t", StringComparison.Ordinal);
+        var log = LapLogFormat.Parse([LapLogFormat.Header, row]);
+        var record = Assert.Single(log.Records);
+        Assert.Equal(56.409, record.Seconds);
+        Assert.Equal(0, record.WallHits);
+        Assert.Equal(0, record.OffTrackSeconds);
+        Assert.True(log.Current);
+    }
+
     [Theory]
     [InlineData("0")]
     [InlineData("-3")]

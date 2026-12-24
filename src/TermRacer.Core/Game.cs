@@ -9,10 +9,8 @@ public sealed class Game
     private readonly FixedStepClock clock = new(RaceSession.Step);
     private readonly IRecordStore store;
     private readonly TimeProvider time;
-    private readonly Dictionary<string, Replay> replays = new(StringComparer.Ordinal);
-    private double lastToggle = double.NegativeInfinity;
-    private double lastGhostToggle = double.NegativeInfinity;
-    private double lastPause = double.NegativeInfinity;
+    private readonly Dictionary<string, Replay> replays = [with(StringComparer.Ordinal)];
+    private readonly Dictionary<GameKey, double> pressedAt = [];
     private double screenSince = double.NegativeInfinity;
 
     public Game()
@@ -35,6 +33,7 @@ public sealed class Game
         Track = track;
         Line = line;
         Spec = spec;
+        Pace = new SpeedProfile(line, spec);
         this.store = store ?? new MemoryRecordStore();
         this.time = time ?? TimeProvider.System;
         History = new LapHistory(track.Id, this.store.LoadLaps(), this.store.ListReplays());
@@ -48,6 +47,8 @@ public sealed class Game
 
     public CarSpec Spec { get; }
 
+    public SpeedProfile Pace { get; }
+
     public RaceSession Demo { get; }
 
     public RaceSession? Race { get; private set; }
@@ -60,11 +61,39 @@ public sealed class Game
 
     public bool ExitRequested { get; private set; }
 
-    public bool Paused { get; set; }
+    public bool Suspended
+    {
+        get;
+        set
+        {
+            if (value && !field && Screen == GameScreen.Race && Race is { AutopilotEngaged: false } race)
+            {
+                Pause(race);
+            }
+
+            field = value;
+        }
+    }
+
+    public bool Paused { get; private set; }
+
+    public bool Animating => !Suspended && Screen switch
+    {
+        GameScreen.Menu => true,
+        GameScreen.Race => !Paused,
+        GameScreen.Replay => Viewer is { Paused: false, AtEnd: false },
+        _ => false,
+    };
 
     public double Clock { get; private set; }
 
-    public bool GhostVisible { get; private set; } = true;
+    public GhostChoice GhostChoice { get; private set; }
+
+    public bool GhostVisible => GhostChoice != GhostChoice.Off;
+
+    public bool GuideVisible { get; private set; }
+
+    public string? Notice { get; private set; }
 
     public LapHistory History { get; }
 
@@ -78,6 +107,8 @@ public sealed class Game
 
     public LapRecord? PreviousBest { get; private set; }
 
+    public LapRecord? PreviousOwnBest { get; private set; }
+
     public IReadOnlyList<LapRecord> ReplayList { get; private set; } = [];
 
     public int ReplayChoice { get; private set; }
@@ -88,6 +119,8 @@ public sealed class Game
 
     public bool LastLapWasRecord => LastRecord is { } last && (PreviousBest is null || last.Seconds < PreviousBest.Seconds);
 
+    private bool Settled => Clock - screenSince >= KeyGuard;
+
     public void Press(GameKey key)
     {
         if (key == GameKey.Exit)
@@ -96,28 +129,28 @@ public sealed class Game
             return;
         }
 
-        if (Paused)
+        if (Suspended || (!Repeats(key) && !Fresh(key)))
         {
             return;
         }
 
+        Notice = null;
         switch (Screen)
         {
             case GameScreen.Menu:
                 PressMenu(key);
                 break;
-            case GameScreen.Race:
-                PressRace(key);
+            case GameScreen.Race when Race is { } race:
+                PressRace(race, key);
                 break;
-            case GameScreen.Results when key is GameKey.Confirm or GameKey.Back && Clock - screenSince >= KeyGuard:
-                Race = null;
-                SetScreen(GameScreen.Menu);
+            case GameScreen.Results when Race is { } race && Settled:
+                PressResults(race, key);
                 break;
             case GameScreen.Replays:
                 PressReplays(key);
                 break;
-            case GameScreen.Replay:
-                PressReplay(key);
+            case GameScreen.Replay when Viewer is { } viewer:
+                PressReplay(viewer, key);
                 break;
         }
     }
@@ -132,13 +165,18 @@ public sealed class Game
 
     public void Advance(double elapsedSeconds)
     {
-        if (Paused || ExitRequested)
+        if (ExitRequested)
+        {
+            return;
+        }
+
+        Clock += Math.Max(0, elapsedSeconds);
+        if (Suspended || Paused)
         {
             clock.Reset();
             return;
         }
 
-        Clock += Math.Max(0, elapsedSeconds);
         var steps = clock.Advance(elapsedSeconds);
         switch (Screen)
         {
@@ -163,9 +201,9 @@ public sealed class Game
         }
     }
 
-    public Replay? GhostFor(bool standing)
+    public Replay? GhostFor(bool standing, Driver? driver = null)
     {
-        foreach (var candidate in History.FastestWithReplay(standing))
+        foreach (var candidate in History.FastestWithReplay(standing, driver))
         {
             if (Load(candidate.Replay!) is { } replay)
             {
@@ -186,10 +224,10 @@ public sealed class Game
             case GameKey.Down or GameKey.Right:
                 MenuChoice = (MenuEntry)Math.Min((int)MenuEntry.Replays, (int)MenuChoice + 1);
                 break;
-            case GameKey.Confirm when Clock - screenSince >= KeyGuard:
+            case GameKey.Confirm when Settled:
                 if (MenuChoice == MenuEntry.Replays)
                 {
-                    OpenReplays();
+                    OpenReplays(0);
                 }
                 else
                 {
@@ -200,36 +238,58 @@ public sealed class Game
         }
     }
 
-    private void PressRace(GameKey key)
+    private void PressRace(RaceSession race, GameKey key)
     {
-        if (Race is null)
-        {
-            return;
-        }
-
         switch (key)
         {
-            case GameKey.ToggleAutopilot:
-                if (Clock - lastToggle >= KeyGuard)
+            case GameKey.Pause when !Paused:
+                Pause(race);
+                break;
+            case GameKey.Pause or GameKey.Confirm when Paused:
+                Paused = false;
+                break;
+            case GameKey.Restart:
+                Collect(race);
+                StartRace(race.Mode);
+                break;
+            case GameKey.Back:
+                Collect(race);
+                LeaveRace();
+                break;
+            case GameKey.ToggleGhost:
+                CycleGhost();
+                break;
+            case GameKey.ToggleGuide:
+                GuideVisible = !GuideVisible;
+                break;
+            case GameKey.ToggleAutopilot when !Paused:
+                race.ToggleAutopilot();
+                break;
+            default:
+                if (!Paused && ToControl(key) is { } control)
                 {
-                    lastToggle = Clock;
-                    Race.ToggleAutopilot();
+                    race.Press(control);
                 }
 
-                return;
-            case GameKey.ToggleGhost:
-                ToggleGhost();
-                return;
-            case GameKey.Back:
-                Collect(Race);
-                Race = null;
-                SetScreen(GameScreen.Menu);
-                return;
+                break;
         }
+    }
 
-        if (ToControl(key) is { } control)
+    private void PressResults(RaceSession race, GameKey key)
+    {
+        switch (key)
         {
-            Race.Press(control);
+            case GameKey.Confirm or GameKey.Back:
+                LeaveRace();
+                break;
+            case GameKey.Restart:
+                StartRace(race.Mode);
+                break;
+            case GameKey.Watch when LastRecord is { Replay: not null } record:
+                Race = null;
+                ReplayChoice = 0;
+                Watch(record);
+                break;
         }
     }
 
@@ -243,7 +303,7 @@ public sealed class Game
             case GameKey.Down or GameKey.Right:
                 ReplayChoice = Math.Min(Math.Max(0, ReplayList.Count - 1), ReplayChoice + 1);
                 break;
-            case GameKey.Confirm when Clock - screenSince >= KeyGuard && ReplayList.Count > 0:
+            case GameKey.Confirm when Settled && ReplayList.Count > 0:
                 Watch(ReplayList[ReplayChoice]);
                 break;
             case GameKey.Back:
@@ -252,64 +312,100 @@ public sealed class Game
         }
     }
 
-    private void PressReplay(GameKey key)
+    private void PressReplay(ReplayPlayer viewer, GameKey key)
     {
-        if (Viewer is null)
-        {
-            return;
-        }
-
         switch (key)
         {
             case GameKey.Left:
-                Viewer.Seek(-ReplayPlayer.SeekStep);
+                viewer.Seek(-ReplayPlayer.SeekStep);
                 break;
             case GameKey.Right:
-                Viewer.Seek(ReplayPlayer.SeekStep);
+                viewer.Seek(ReplayPlayer.SeekStep);
                 break;
             case GameKey.Up:
-                Viewer.Faster();
+                viewer.Faster();
                 break;
             case GameKey.Down:
-                Viewer.Slower();
+                viewer.Slower();
                 break;
-            case GameKey.Confirm when Clock - lastPause >= KeyGuard && Clock - screenSince >= KeyGuard:
-                lastPause = Clock;
-                Viewer.TogglePause();
+            case GameKey.Pause or GameKey.Confirm when Settled:
+                viewer.TogglePause();
+                break;
+            case GameKey.Restart:
+                viewer.Restart();
                 break;
             case GameKey.ToggleGhost:
-                ToggleGhost();
+                CycleGhost();
                 break;
             case GameKey.Back:
                 Viewer = null;
-                OpenReplays();
+                OpenReplays(ReplayChoice);
                 break;
         }
     }
 
-    private void ToggleGhost()
+    private bool Fresh(GameKey key)
     {
-        if (Clock - lastGhostToggle >= KeyGuard)
+        var fresh = !pressedAt.TryGetValue(key, out var last) || Clock - last >= KeyGuard;
+        pressedAt[key] = Clock;
+        return fresh;
+    }
+
+    private void Pause(RaceSession race)
+    {
+        Paused = true;
+        race.Controls.Clear();
+    }
+
+    private void CycleGhost()
+    {
+        GhostChoice = GhostChoice switch
         {
-            lastGhostToggle = Clock;
-            GhostVisible = !GhostVisible;
+            GhostChoice.Fastest when HasOwnGhost() => GhostChoice.Own,
+            GhostChoice.Off => GhostChoice.Fastest,
+            _ => GhostChoice.Off,
+        };
+        Race?.SetGhosts(ChosenGhost(true), ChosenGhost(false));
+        if (Viewer is { } viewer)
+        {
+            viewer.Ghost = GhostBeside(viewer.Record, viewer.Replay);
         }
     }
+
+    private bool HasOwnGhost() => Viewer is { } viewer
+        ? OwnGhost(viewer.Record.StandingStart) is { } own && own != viewer.Replay
+        : OwnGhost(true) is not null || OwnGhost(false) is not null;
+
+    private Replay? OwnGhost(bool standing) =>
+        GhostFor(standing, Driver.Manual) is { } own && own != GhostFor(standing) ? own : null;
+
+    private Replay? ChosenGhost(bool standing) =>
+        GhostChoice == GhostChoice.Own ? GhostFor(standing, Driver.Manual) : GhostFor(standing);
+
+    private Replay? GhostBeside(LapRecord record, Replay replay) =>
+        ChosenGhost(record.StandingStart) is { } ghost && ghost != replay ? ghost : null;
 
     private void StartRace(RaceMode mode)
     {
         Race = new RaceSession(Track, Line, Spec, mode, profile: Trainer.TrialProfile);
-        Race.SetGhosts(GhostFor(true), GhostFor(false));
+        Race.SetGhosts(ChosenGhost(true), ChosenGhost(false));
         LastRecord = null;
         PreviousBest = null;
+        PreviousOwnBest = null;
         clock.Reset();
         SetScreen(GameScreen.Race);
     }
 
-    private void OpenReplays()
+    private void LeaveRace()
+    {
+        Race = null;
+        SetScreen(GameScreen.Menu);
+    }
+
+    private void OpenReplays(int choice)
     {
         ReplayList = History.WithReplays();
-        ReplayChoice = Math.Clamp(ReplayChoice, 0, Math.Max(0, ReplayList.Count - 1));
+        ReplayChoice = Math.Clamp(choice, 0, Math.Max(0, ReplayList.Count - 1));
         SetScreen(GameScreen.Replays);
     }
 
@@ -317,12 +413,12 @@ public sealed class Game
     {
         if (Load(record.Replay!) is not { } replay)
         {
-            OpenReplays();
+            OpenReplays(ReplayChoice);
+            Notice = "That replay file could not be read, so it has been left out of the list.";
             return;
         }
 
-        var ghost = GhostFor(record.StandingStart);
-        Viewer = new ReplayPlayer(record, replay, ReferenceEquals(ghost, replay) ? null : ghost);
+        Viewer = new ReplayPlayer(record, replay, GhostBeside(record, replay));
         SetScreen(GameScreen.Replay);
     }
 
@@ -354,6 +450,7 @@ public sealed class Game
     private void Record(RaceSession race, CompletedLap lap)
     {
         var previous = History.Best(lap.StandingStart);
+        var previousOwn = History.Best(lap.StandingStart, Driver.Manual);
         var recordedAt = time.GetUtcNow();
         var name = ReplayName(recordedAt, lap);
         var record = new LapRecord(recordedAt, Track.Id, lap.Mode, lap.Number, lap.Driver, lap.Seconds, lap.WallHits, lap.OffTrackSeconds, name);
@@ -374,7 +471,7 @@ public sealed class Game
             replays.Remove(stale);
         }
 
-        race.SetGhosts(GhostFor(true), GhostFor(false));
+        race.SetGhosts(ChosenGhost(true), ChosenGhost(false));
         if (lap.Driver == Driver.Autopilot)
         {
             Trainer.Learn(lap.FaultPoints);
@@ -385,6 +482,7 @@ public sealed class Game
 
         LastRecord = record;
         PreviousBest = previous;
+        PreviousOwnBest = previousOwn;
     }
 
     private string ReplayName(DateTimeOffset recordedAt, CompletedLap lap)
@@ -404,7 +502,10 @@ public sealed class Game
     {
         Screen = screen;
         screenSince = Clock;
+        Paused = false;
     }
+
+    private static bool Repeats(GameKey key) => key is GameKey.Up or GameKey.Down or GameKey.Left or GameKey.Right or GameKey.Back;
 
     private static DriveControl? ToControl(GameKey key) => key switch
     {

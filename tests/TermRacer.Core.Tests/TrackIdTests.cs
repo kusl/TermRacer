@@ -8,13 +8,22 @@ public sealed class TrackIdTests
     [Fact]
     public void IdNamesTheCircuitAndIsStable()
     {
-        Assert.Matches("^gullwing-park-[0-9a-f]{8}$", Fixtures.Track.Id);
+        Assert.Equal("gullwing-park-5e8f8786", Fixtures.Track.Id);
         Assert.Equal(Fixtures.Track.Id, Track.Build(Circuits.Gullwing).Id);
     }
 
     [Fact]
     public void ChangingTheLayoutChangesTheId() =>
         Assert.NotEqual(Fixtures.Track.Id, Track.Build(Circuits.Gullwing with { HalfWidth = 7.5 }).Id);
+
+    [Fact]
+    public void SectionsKnowTheirLength()
+    {
+        TrackSection straight = new Straight(120);
+        TrackSection arc = new Arc(50, -90);
+        Assert.Equal(120, straight.Length);
+        Assert.Equal(25 * Math.PI, arc.Length, 1e-12);
+    }
 
     [Fact]
     public void HintedProjectionMatchesTheFullSearch()

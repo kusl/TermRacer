@@ -3,7 +3,7 @@ namespace TermRacer.Core;
 public sealed class MemoryRecordStore : IRecordStore
 {
     private readonly List<LapRecord> laps = [];
-    private readonly Dictionary<string, Replay> replays = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Replay> replays = [with(StringComparer.Ordinal)];
 
     public string Location => "memory";
 

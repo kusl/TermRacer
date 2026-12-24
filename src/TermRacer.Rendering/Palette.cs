@@ -10,6 +10,7 @@ public static class Palette
     public static readonly Rgb Cream = Rgb.Hex(0xF1EEE6);
     public static readonly Rgb Warning = Rgb.Hex(0xD9383A);
     public static readonly Rgb Asphalt = Rgb.Hex(0x4E5257);
+    public static readonly Rgb EdgeLine = Rgb.Hex(0xB9BDC1);
     public static readonly Rgb GrassLight = Rgb.Hex(0x4B8B44);
     public static readonly Rgb GrassDark = Rgb.Hex(0x427E3C);
     public static readonly Rgb Forest = Rgb.Hex(0x1D3D25);

@@ -13,6 +13,7 @@ public sealed class TrackGeometry
         Runoff = Band(track, -wall, wall, i => i / 6 % 2 == 0 ? Palette.GrassLight : Palette.GrassDark);
         Barriers = [.. Band(track, -wall - 1.2, -wall, BarrierColor), .. Band(track, wall, wall + 1.2, BarrierColor)];
         Asphalt = Band(track, -track.HalfWidth, track.HalfWidth, _ => Palette.Asphalt);
+        EdgeLines = [.. Band(track, -track.HalfWidth + 0.3, -track.HalfWidth + 1.1, _ => Palette.EdgeLine), .. Band(track, track.HalfWidth - 1.1, track.HalfWidth - 0.3, _ => Palette.EdgeLine)];
         Curbs = [.. Curb(track, -1), .. Curb(track, 1)];
         Checker = BuildChecker(track);
     }
@@ -24,6 +25,8 @@ public sealed class TrackGeometry
     public WorldQuad[] Barriers { get; }
 
     public WorldQuad[] Asphalt { get; }
+
+    public WorldQuad[] EdgeLines { get; }
 
     public WorldQuad[] Curbs { get; }
 

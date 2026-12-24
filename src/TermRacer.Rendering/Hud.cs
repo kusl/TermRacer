@@ -5,15 +5,18 @@ namespace TermRacer.Rendering;
 
 public static class Hud
 {
+    public const double PedalThreshold = 0.1;
+
     private const int Spacing = 2;
 
     private static readonly (string Keys, string Action)[] RaceHints =
     [
-        ("↑ W", "throttle"),
-        ("↓ S", "brake"),
-        ("← → A D", "steer"),
+        ("↑ ↓ ← →", "drive"),
         ("Tab", "autopilot"),
+        ("P", "pause"),
+        ("R", "restart"),
         ("G", "ghost"),
+        ("L", "line"),
         ("Bksp", "menu"),
         ("Esc", "quit"),
     ];
@@ -23,12 +26,13 @@ public static class Hud
         ("← →", "seek"),
         ("↑ ↓", "speed"),
         ("Enter", "pause"),
+        ("R", "from the start"),
         ("G", "ghost"),
         ("Bksp", "back"),
         ("Esc", "quit"),
     ];
 
-    public static void TopBar(CellBuffer target, RaceSession race, bool ghostVisible)
+    public static void TopBar(CellBuffer target, RaceSession race, GhostChoice ghost)
     {
         var x = Start(target);
         x = Label(target, x, race.Mode == RaceMode.SingleLap ? "Single lap" : "Zen mode");
@@ -41,16 +45,16 @@ public static class Hud
             x = Field(target, x, "Best", TimeFormat.Lap(laps.BestLap));
         }
 
-        if (race.Ghost is not null)
+        if (race.Ghost is not null || (ghost == GhostChoice.Own && laps.Phase == RacePhase.Running))
         {
-            x = GhostField(target, x, race.GhostGap, ghostVisible);
+            x = GhostField(target, x, race.GhostGap, ghost);
         }
 
-        Field(target, x, "Speed", TimeFormat.Speed(race.Car.Speed));
-        Badge(target, race.AutopilotEngaged ? " Autopilot " : " Manual ", race.AutopilotEngaged ? Palette.Orange : Palette.Powder);
+        var badge = Badge(target, race.AutopilotEngaged ? " Autopilot " : " Manual ", race.AutopilotEngaged ? Palette.Orange : Palette.Powder);
+        SpeedField(target, x, badge, race.Car.Speed);
     }
 
-    public static void ReplayTopBar(CellBuffer target, ReplayPlayer player, bool ghostVisible)
+    public static void ReplayTopBar(CellBuffer target, ReplayPlayer player, GhostChoice ghost)
     {
         var x = Start(target);
         x = Label(target, x, "Replay");
@@ -58,18 +62,33 @@ public static class Hud
         x = Field(target, x, "Time", $"{TimeFormat.Lap(player.Time)} / {TimeFormat.Lap(player.Replay.LapTime)}");
         if (player.Ghost is not null)
         {
-            x = GhostField(target, x, player.GhostGap, ghostVisible);
+            x = GhostField(target, x, player.GhostGap, ghost);
         }
 
-        Field(target, x, "Speed", TimeFormat.Speed(Math.Abs(player.Sample.Speed)));
-        var badge = player.Paused ? " Paused " : string.Create(CultureInfo.InvariantCulture, $" {player.Rate:0.##}x ");
-        Badge(target, badge, player.Paused ? Palette.Orange : Palette.Powder);
+        var state = player.Paused ? " Paused " : string.Create(CultureInfo.InvariantCulture, $" {player.Rate:0.##}x ");
+        var badge = Badge(target, state, player.Paused ? Palette.Orange : Palette.Powder);
+        SpeedField(target, x, badge, Math.Abs(player.Sample.Speed));
+    }
+
+    public static void Timeline(CellBuffer target, int row, ReplayPlayer player)
+    {
+        target.Fill(0, row, target.Width, 1, new Cell(' ', Palette.Cream, Palette.Navy));
+        var width = target.Width - 2;
+        var length = player.Replay.LapTime;
+        var head = Math.Min(width - 1, (int)(player.Time / length * width));
+        for (var column = 0; column < width; column++)
+        {
+            var sample = player.Replay.At((column + 0.5) / width * length);
+            var color = sample.OffTrack ? Palette.Orange : sample.Autopilot ? Palette.Cream : Palette.Powder;
+            var shade = column <= head ? color : Rgb.Lerp(Palette.Navy, color, 0.35);
+            target.Write(1 + column, row, column == head ? "┃" : "━", shade, Palette.Navy);
+        }
     }
 
     public static void BottomBar(CellBuffer target, RaceSession race)
     {
         var y = Hints(target, RaceHints);
-        var right = Indicators(target, y, race.Input.Throttle > 0, race.Input.Brake > 0);
+        var right = Indicators(target, y, race.Input.Throttle, race.Input.Brake);
         if (race.Surface == Surface.Grass)
         {
             WriteRight(target, right, y, "Off track", Palette.Orange);
@@ -84,7 +103,7 @@ public static class Hud
     {
         var y = Hints(target, ReplayHints);
         var sample = player.Sample;
-        var right = Indicators(target, y, sample.Throttle > 0, sample.Brake > 0);
+        var right = Indicators(target, y, sample.Throttle, sample.Brake);
         if (sample.OffTrack)
         {
             WriteRight(target, right, y, "Off track", Palette.Orange);
@@ -147,8 +166,26 @@ public static class Hud
 
     private static int Label(CellBuffer target, int x, string text) => target.Write(x, 0, text, Palette.Powder, Palette.Navy) + Spacing;
 
-    private static void Badge(CellBuffer target, string text, Rgb background) =>
-        target.Write(target.Width - text.Length - 1, 0, text, Palette.Navy, background);
+    private static int Badge(CellBuffer target, string text, Rgb background)
+    {
+        var x = target.Width - text.Length - 1;
+        target.Write(x, 0, text, Palette.Navy, background);
+        return x;
+    }
+
+    private static void SpeedField(CellBuffer target, int x, int limit, double speed)
+    {
+        const string label = "Speed";
+        var value = TimeFormat.Speed(speed);
+        if (x + label.Length + 1 + value.Length < limit)
+        {
+            Field(target, x, label, value);
+        }
+        else if (x + value.Length < limit)
+        {
+            target.Write(x, 0, value, Palette.Cream, Palette.Navy);
+        }
+    }
 
     private static int Field(CellBuffer target, int x, string label, string value)
     {
@@ -156,10 +193,10 @@ public static class Hud
         return target.Write(x, 0, value, Palette.Cream, Palette.Navy) + Spacing;
     }
 
-    private static int GhostField(CellBuffer target, int x, double? gap, bool visible)
+    private static int GhostField(CellBuffer target, int x, double? gap, GhostChoice ghost)
     {
-        x = target.Write(x, 0, "Ghost", Palette.PowderDim, Palette.Navy) + 1;
-        if (!visible)
+        x = target.Write(x, 0, ghost == GhostChoice.Own ? "Yours" : "Ghost", Palette.PowderDim, Palette.Navy) + 1;
+        if (ghost == GhostChoice.Off)
         {
             return target.Write(x, 0, "off", Palette.PowderDim, Palette.Navy) + Spacing;
         }
@@ -187,10 +224,10 @@ public static class Hud
         return y;
     }
 
-    private static int Indicators(CellBuffer target, int y, bool throttle, bool brake)
+    private static int Indicators(CellBuffer target, int y, double throttle, double brake)
     {
-        var right = WriteRight(target, target.Width - 1, y, "Brake", brake ? Palette.Warning : Palette.PowderDim) - 2;
-        return WriteRight(target, right, y, "Throttle", throttle ? Palette.Orange : Palette.PowderDim) - 2;
+        var right = WriteRight(target, target.Width - 1, y, "Brake", brake > PedalThreshold ? Palette.Warning : Palette.PowderDim) - 2;
+        return WriteRight(target, right, y, "Throttle", throttle > PedalThreshold ? Palette.Orange : Palette.PowderDim) - 2;
     }
 
     private static int WriteRight(CellBuffer target, int right, int y, string text, Rgb color)
@@ -221,7 +258,7 @@ public static class Hud
 
         if (race.Laps.Phase == RacePhase.Waiting)
         {
-            return ("Cross the line to start the clock", Palette.Powder);
+            return (race.AutopilotEngaged ? "The clock starts at the line" : "↑ go, ↓ brake, ← → steer. Clock starts at the line", Palette.Powder);
         }
 
         if (race.Time - race.LastEventTime < 3)

@@ -6,12 +6,12 @@ public sealed class LapHistory
     public const int KeepFastest = 5;
 
     private readonly List<LapRecord> laps = [];
-    private readonly HashSet<string> replays = new(StringComparer.Ordinal);
+    private readonly HashSet<string> replays;
 
     public LapHistory(string trackId, IEnumerable<LapRecord> records, IEnumerable<string> availableReplays)
     {
         TrackId = trackId;
-        replays.UnionWith(availableReplays);
+        replays = [with(StringComparer.Ordinal), .. availableReplays];
         laps.AddRange(records.Where(record => record.TrackId == trackId).OrderBy(record => record.RecordedAt));
     }
 
@@ -26,8 +26,8 @@ public sealed class LapHistory
 
     public IReadOnlyList<LapRecord> WithReplays() => [.. laps.Where(HasReplay).Reverse()];
 
-    public IReadOnlyList<LapRecord> FastestWithReplay(bool standing) =>
-        [.. laps.Where(lap => lap.StandingStart == standing && HasReplay(lap)).OrderBy(lap => lap.Seconds)];
+    public IReadOnlyList<LapRecord> FastestWithReplay(bool standing, Driver? driver = null) =>
+        [.. laps.Where(lap => lap.StandingStart == standing && (driver is null || lap.Driver == driver) && HasReplay(lap)).OrderBy(lap => lap.Seconds)];
 
     public bool Contains(string replay) => laps.Any(lap => lap.Replay == replay);
 
@@ -50,8 +50,7 @@ public sealed class LapHistory
     public IReadOnlyList<string> Prune()
     {
         var saved = laps.Where(HasReplay).ToList();
-        var keep = new HashSet<string>(StringComparer.Ordinal);
-        keep.UnionWith(saved.TakeLast(KeepRecent).Select(lap => lap.Replay!));
+        HashSet<string> keep = [with(StringComparer.Ordinal), .. saved.TakeLast(KeepRecent).Select(lap => lap.Replay!)];
         foreach (var standing in new[] { true, false })
         {
             var start = saved.Where(lap => lap.StandingStart == standing).ToList();

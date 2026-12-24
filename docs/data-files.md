@@ -24,7 +24,7 @@ recorded_utc	track	mode	lap	driver	seconds	wall_hits	off_track_seconds	replay
 | `off_track_seconds` | Time spent on the grass |
 | `replay` | Replay name in `replays/`, or `-` when none was saved |
 
-Columns are read by name, so they may be reordered or extended. When the header differs from the current one, or rows cannot be read, the file is rewritten in the current layout on the next start and unreadable rows are kept as `# unreadable:` comments.
+Columns are read by name, so they may be reordered or extended. When the header differs from the current one, or rows cannot be read, the file is rewritten in the current layout on the next start and unreadable rows are kept as `# unreadable:` comments. A missing, unreadable or negative `wall_hits` or `off_track_seconds` counts as 0 and does not cost the lap.
 
 ## replays/*.tsv.gz
 
@@ -60,4 +60,4 @@ corner	start	length	safe	limit	trial
 0	189	20	1.19	1.195	1.19
 ```
 
-`start` and `length` locate the corner in centreline points (2 m apart). Factors scale the grip the speed profile plans with; `limit` is `inf` until something went wrong. If the corners no longer match the track, or the file is damaged, training starts again from scratch. Delete the file to retrain.
+`start` and `length` locate the corner in centreline points (2 m apart). Factors scale the grip the speed profile plans with; `limit` is `inf` until something went wrong. If the corners no longer match the track, a limit is below its safe or trial factor, or the file is damaged, training starts again from scratch. Delete the file to retrain.

@@ -76,6 +76,28 @@ public sealed class FileRecordStoreTests : IDisposable
     }
 
     [Fact]
+    public void TruncatedReplaysLoadAsMissing()
+    {
+        var store = new FileRecordStore(Data);
+        Assert.True(store.SaveReplay("cut", Fixtures.Lap(), Fixtures.Replay()));
+        var path = Path.Combine(Data, FileRecordStore.ReplayFolder, "cut" + FileRecordStore.ReplayExtension);
+        var bytes = File.ReadAllBytes(path);
+        File.WriteAllBytes(path, bytes[..(bytes.Length / 2)]);
+        Assert.Null(store.LoadReplay("cut"));
+        Assert.Null(store.Problem);
+    }
+
+    [Fact]
+    public void FailedWritesLeaveNoTemporaryFiles()
+    {
+        Directory.CreateDirectory(Path.Combine(Data, FileRecordStore.AutopilotFile));
+        var store = new FileRecordStore(Data);
+        Assert.False(store.SaveAutopilot(new AutopilotModel("t", 1, [new Corner(4, 5)], [new CornerFactor(1, 1.08, 1.04)])));
+        Assert.NotNull(store.Problem);
+        Assert.Empty(Directory.GetFiles(Data, "*", SearchOption.AllDirectories));
+    }
+
+    [Fact]
     public void AutopilotModelSurvivesARestart()
     {
         var model = new AutopilotModel("t", 3, [new Corner(4, 5)], [new CornerFactor(1, 1.08, 1.04)]);

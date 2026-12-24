@@ -115,5 +115,10 @@ public sealed class ReplayTests
         player.TogglePause();
         Assert.Equal(0, player.Time);
         Assert.False(player.Paused);
+        player.Advance(1);
+        player.TogglePause();
+        player.Restart();
+        Assert.Equal(0, player.Time);
+        Assert.False(player.Paused);
     }
 }

@@ -78,6 +78,18 @@ public sealed class AutopilotTrainerTests
         Assert.All(foreign.Factors, factor => Assert.Equal(AutopilotTrainer.StartFactor, factor.Trial));
     }
 
+    [Theory]
+    [InlineData(1.2, 1.1, 1.1)]
+    [InlineData(1.0, 1.1, 1.2)]
+    [InlineData(1.0, double.NaN, 1.0)]
+    public void ContradictoryTrainingIsDiscarded(double safe, double limit, double trial)
+    {
+        var trainer = new AutopilotTrainer(Fixtures.Line, CarSpec.Default);
+        trainer.Learn([]);
+        var broken = trainer.Model with { Factors = [new CornerFactor(safe, limit, trial), .. trainer.Factors.Skip(1)] };
+        Assert.Equal(0, new AutopilotTrainer(Fixtures.Line, CarSpec.Default, broken).Laps);
+    }
+
     [Fact]
     public void PracticeMakesTheAutopilotFaster()
     {
