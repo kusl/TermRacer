@@ -1,12 +1,12 @@
 ===============================================================================
 PROJECT EXPORT
-Generated (UTC): 2026-10-01 23:50:23
+Generated (UTC): 2026-12-24 13:05:23
 Project Path:    /home/kushal/src/dotnet/TermRacer
-Git Commit:      a8de74c44b2c80823d7cbdc8037018ad3db24ab1
+Git Commit:      5f00cda1f9fb529b3cb691b8440e68019a78717c
 Git Branch:      main
 Git Dirty:       no
-.NET SDK:        10.0.112
-Files Exported:  125
+.NET SDK:        10.0.116
+Files Exported:  127
 ===============================================================================
 
 DIRECTORY STRUCTURE (exported files only):
@@ -28,7 +28,11 @@ DIRECTORY STRUCTURE (exported files only):
         data-files.md
         llm/
             vendor/
-                claude-01.md
+                claude/
+                    1.md
+                    2.md
+                gemini/
+                    1.md
     export.sh
     global.json
     src/
@@ -695,7 +699,7 @@ corner	start	length	safe	limit	trial
 
 
 ================================================================================
-FILE:     docs/llm/vendor/claude-01.md
+FILE:     docs/llm/vendor/claude/1.md
 SIZE:     9.57 KB (9804 bytes)
 LINES:    114
 SHA256:   b349fc6512b57dd3c545c5f5c0adb69ae7781b0b6358efac1e10ccb80026f771
@@ -816,6 +820,548 @@ Claude is AI and can make mistakes. Please double-check responses.
 
 61
 29
+
+
+================================================================================
+FILE:     docs/llm/vendor/claude/2.md
+SIZE:     1.00 KB (1027 bytes)
+LINES:    22
+SHA256:   3ab44770293b58a028256bb572d5f7cedd23aa6524bb8c1a20132769a75ef907
+MODIFIED: 2026-12-24 13:04:25 (UTC)
+================================================================================
+
+12
+49
+
+Please review this conversations with Gemini 4 Helium 
+analyze it thoroughly 
+also please review our dump and terminal output
+but only implement what makes sense for us
+do not blindly trust gemini because for one I am sure it has some syntax errors
+but there may be more systemic defects in its reasoning as well 
+in any case 
+Use your best judgment
+remember this code will be public at https://github.com/kusl/TermRacer so please do your best work 
+think slowly and carefully and make it perfect 
+If only a few files (under five or there about) need to change, give me the full path of the files that need to change and the FULL file 
+if there are a lot of files that need to change 
+    Delivery
+    Whole project as one tar.gz, unambiguous file placement
+    do not include any file that has not changed 
+    Any files to delete on updates called out explicitly
+    No bespoke sed/patch scripts — full files only for anything that changes
+    Docs updated alongside code changes
+    Low verbosity, no code comments
+
+
+================================================================================
+FILE:     docs/llm/vendor/gemini/1.md
+SIZE:     46.63 KB (47745 bytes)
+LINES:    500
+SHA256:   71e6f9388df6487c207c2a1cfa5707a357b137824034790b495cddcfd2c84344
+MODIFIED: 2026-12-24 12:57:52 (UTC)
+================================================================================
+
+we did something like this before for a different app. can you write a FULL and comprehensive prompt for claude to improve this term racer app including but not limited to UI UX fixes etc? don't ask it to pin a newer version of dotnet. I have 11.0.100 from fedoa so we have to keep that for my local, on github actions use the latest, also mention all the dependencies and specify which can be updated to latest default. give proper instructions because claude may not be able to access the web
+
+**Analyzing the export details**
+
+I am examining the project export data, focusing on the .NET 10.0 framework configuration, Terminal.Gui 2.5.0 dependency, xunit.v3 setup, and GitHub Actions workflows to understand the codebase structure and environment setup.
+
+**Gathering current dependency versions**
+
+I am researching the latest stable releases for .NET 11, Terminal.Gui, xunit.v3, and standard GitHub Actions to ensure the comprehensive prompt provides accurate upgrade paths while respecting your local SDK constraints.
+
+**Investigating Terminal Gui updates**
+
+I just uncovered crucial version details, revealing that Terminal.Gui is currently at 2.5.0 while the latest stable release is 2.6.0. I am now examining the documentation to identify any potential breaking changes between these versions before proceeding.
+
+**Auditing dependency versions and SDK constraints**
+
+I am now reviewing our package versions, noting that xunit.v3 needs updating to 4.0.4 while our GitHub Actions are current. Simultaneously, I am evaluating our .NET SDK configuration, recognizing that the current `global.json` version restriction conflicts with your local Fedora installation and requires adjustment.
+
+**Verify Terminal Gui Package Versions**
+
+I am analyzing those search results and noting the crucial package details, specifically that Terminal.Gui is currently at version 2.5.0 while the latest stable release is 2.6.0 from November 2026. I need to carefully evaluate these breaking changes before proceeding with the upgrade strategy.
+
+**Examine breaking changes and dependencies**
+
+I am verifying that my codebase avoids the removed APIs like `View.Text` and legacy configuration, while noting the positive additions in v2.6.0. I am also checking that my xunit.v3 dependency is prepared for its update to version 4.0.4.
+
+**Audit CI environment and toolchain**
+
+I am reviewing my CI pipeline components, confirming that my GitHub Actions are on their latest major versions and noting that `ubuntu-latest` now targets Ubuntu 26.04. Simultaneously, I am reconciling my .NET 10 targets and `global.json` settings with your local Fedora .NET 11 toolchain constraints.
+
+**Configure SDK and roll-forward rules**
+
+I am updating my `global.json` roll-forward strategy to `latestMajor` so your Fedora .NET 11 environment can build the `net10.0` target smoothly. I am also refining the GitHub Actions workflow configurations to explicitly handle SDK versions, preventing resolution quirks during CI builds and self-contained publishing.
+
+**Execute deep codebase audit**
+
+I am launching a comprehensive, line-by-line code audit across every file in `TermRacer` to pinpoint subtle rendering flaws, input lag, gameplay imbalances, and architectural bottlenecks, ensuring the entire application architecture is robust and optimized before we finalize our comprehensive upgrade and refactoring strategy.
+
+**Uncover gameplay bugs and missing features**
+
+I am diagnosing critical UX gaps in `TermRacer.Core/Game.cs`, noting the lack of instant race restarts and player-controlled pausing. I am also evaluating the results screen's missing summary statistics and shortcut hooks, alongside a potential state-overwriting bug within the lap recording logic.
+
+**Identify replay collision vulnerability**
+
+I am scrutinizing the `Game.Record` logic to prevent potential replay file overwrites by ensuring our timestamp generation handles rapid sequential finishes uniquely, avoiding state corruption during high-speed lap recording sessions.
+
+**Inspect replay loading and cache**
+
+I am discovering a UX bug where corrupted or missing replay files silently bounce users back to the list without explanation. Simultaneously, I am verifying that the autopilot profile safely updates the menu preview and confirming that the replay cache remains bounded through proper pruning mechanisms.
+
+**Detect missing navigation guards**
+
+I am uncovering navigation bugs in `Game.PressMenu` and replay menu behaviors, including a lack of choice wrapping and stale indices after recording new laps. Furthermore, I am spotting critical gaps in `PressRace` where `Back` lacks a `KeyGuard` and accidental-leave protection, risking unintended race exits.
+
+**Analyze physics and pedal conflict**
+
+I am scrutinizing the physics engine for edge cases, specifically verifying that steering logic handles zero and negative speeds correctly. Simultaneously, I am evaluating simultaneous throttle and brake inputs to determine how conflicting pedal states impact acceleration and braking effectiveness at low speeds.
+
+**Isolate autopilot tracking bug**
+
+I am diagnosing a critical flaw in `Autopilot.cs` where the `widening` calculation evaluates tracking state changes improperly. Simultaneously, I am weighing the minor visual wall-clipping caused by our circular collision hull against physics edge cases in our deceleration thresholds.
+
+**Trace autopilot widening mathematical discontinuity**
+
+I am pinpointing the exact mathematical glitch causing the autopilot widening metric to spike violently when the car crosses the centerline. Because the lateral sign flip multiplies against the offset difference, a smooth position transition triggers an erratic step change, distorting my trajectory calculations.
+
+**Rectify standing start training flaws**
+
+I am evaluating a subtle training flaw in `AutopilotTrainer.cs` where standing start laps improperly influence corner factor calculations designed for flying laps. Simultaneously, I am assessing edge cases in autopilot steering behaviors and ensuring trajectory metrics remain mathematically stable across complex track transitions.
+
+**Audit autopilot trainer limits**
+
+I am examining a potential logic flaw in `AutopilotTrainer.cs`, specifically checking whether `Fits` correctly validates that `factor.Limit` remains greater than or equal to `factor.Safe`. I want to prevent erratic midpoint calculations during training updates if an improperly edited model contains inverted boundary conditions.
+
+**Add autopilot reset options**
+
+I am designing a user-facing UI option to reset autopilot training directly within the application, sparing you from manually deleting `autopilot.tsv`. Simultaneously, I am reviewing `LapRecorder.Summarize` to ensure frame filtering properly captures all lap metrics without missing edge-case data points.
+
+**Resolve duplicate frame recording bug**
+
+I am dissecting a critical telemetry bug in `LapRecorder.Complete` where crossing the finish line duplicates the final transition frame by immediately pushing it twice into the frame collection during the transition into a new lap, ensuring precise lap time tracking and clean telemetry aggregation without redundant data points.
+
+**Diagnose replay resampling bounds**
+
+I am inspecting the `LapRecorder.Resample` logic to understand how final sample calculations and frame timing endpoints interact, ensuring my interpolation boundaries correctly align with actual lap durations without introducing subtle drift or unexpected truncation in the generated replay data.
+
+**Investigate ghost gap distance edge case**
+
+I am examining a potential logic flaw in `RaceSession.LapDistance` and `GhostGap` calculations, specifically evaluating how driving backward across the start-finish line impacts distance tracking and distorts the synchronized ghost vehicle comparison during active race sessions.
+
+**Analyze track projection fallback logic**
+
+I am examining `Track.Project` to ensure that its segment search correctly handles boundary conditions and tie-breaking when a vehicle position equidistant from multiple track segments, guaranteeing my projection logic remains robust and precise across complex circuit layouts.
+
+**Explore additional circuit design opportunities**
+
+I am analyzing the track generation logic in `Track.Build` and realizing that because `Track.Id` properly namespaces records, replays, and autopilot training by circuit layout hash, I can safely introduce new optional circuit layouts like a second or third track alongside Gullwing Park without risking regression or breaking existing records.
+
+**Detect rendering allocation and layout bugs**
+
+I am uncovering a per-frame memory allocation in the results screen HUD rendering and noticing missing key hints for retrying or watching replays. Concurrently, I am analyzing potential terminal layout width overflows in the top bar when combining Zen mode and active ghost vehicle telemetry.
+
+**Investigate HUD badge collision risks**
+
+I am calculating terminal column widths for `Hud.ReplayTopBar` and standard race views, discovering that when lap counters reach triple digits or delta times expand, long strings inevitably collide with and overwrite status badges. Simultaneously, I am noting the total lack of a visual timeline or scrub progress bar for replays.
+
+**Inspect menu vertical layout limits**
+
+I am calculating terminal row constraints in `SceneRenderer.RenderMenu`, discovering that fixed vertical spacing risks menu overlap and clipping when terminal heights shrink to forty rows or fewer, prompting me to evaluate dynamic layout adjustments to keep options legible across various window sizes.
+
+**Refine menu layout calculations**
+
+I am analyzing the exact cell row coordinates and pixel boundaries for `RenderMenu`, discovering that the track preview component practically touches the options row with zero blank spacing when the terminal height sits around forty rows. I am calculating adjustments to balance the vertical padding and ensure a polished presentation.
+
+**Implement minimap borders and glyphs**
+
+I am expanding the `PixelFont` character set with uppercase letters and symbols to enable crisp HUD labels like "PAUSED" or "GO!". Simultaneously, I am inspecting `WorldPainter.cs` to add a subtle 1-pixel border around the minimap box, ensuring clean visual separation for the car and ghost tracking dots.
+
+**Incorporate trackside details and markers**
+
+I am designing a major visual enhancement for our road rendering by introducing crisp white edge lines along the asphalt borders, adding deterministic tree clusters in the forest background to boost speed perception, and planning braking-zone distance boards to give the circuit essential depth and driver feedback.
+
+**Integrate immersive visual feedback features**
+
+I am designing immersive visual enhancements for `TermRacer`, including toggleable racing lines, dynamic brake lights, tire skid marks, and speed-adaptive camera zooming. Concurrently, I am planning compact visual pedal and steering gauges to replace binary text indicators, elevating driver feedback and polish.
+
+**Scan canvas and time format routines**
+
+I am reviewing `PixelCanvas.cs` to ensure my rasterization and polygon blending routines preserve canonical scanline rules without regression. Concurrently, I am checking `TimeFormat.cs` to verify how `Moment` behaves under invariant globalization on Linux platforms.
+
+**Secure atomic storage routines**
+
+I am inspecting `FileRecordStore.cs` to eliminate a subtle crash hazard in `WriteAtomically`, ensuring that partial temporary files are cleanly deleted in a `catch` block if the stream write fails. Simultaneously, I am verifying that error states properly reset upon recovery rather than permanently retaining historical exceptions.
+
+**Sanitize lap telemetry inputs**
+
+I am reviewing `LapLogFormat.TryRecord` to prevent corrupted or maliciously edited TSV files from injecting negative wall hits or off-track seconds into our telemetry data, ensuring metric integrity by strictly clamping parsed values to valid non-negative ranges before records are processed or displayed.
+
+**Investigate autopilot corner parsing limits**
+
+I am examining `AutopilotFormat.cs` to identify a structural edge case where tracks lacking defined corner sections cause the parser to bypass row processing entirely, ensuring our TSV parsing logic reliably handles zero-corner layouts without discarding valid model configurations.
+
+**Inspect directory path description logic**
+
+I am examining `DataDirectory.cs` to ensure that `Describe` safely handles path prefix checks without edge-case failures on alternative directory separators, guaranteeing our path abbreviations remain robust across cross-platform environments.
+
+**Reviewing game view tick logic**
+
+I am examining `GameView.cs` to fix a logic flaw where manual user pauses are overridden by terminal fit checks every tick. I am updating the state machine so that layout warnings coexist cleanly with manual pausing, ensuring robust control handling across resizes.
+
+**Optimize terminal redraw performance**
+
+I am examining the render loop in `GameView.cs` to prevent redundant full-screen redraws every fifteen milliseconds, ensuring we only invalidate frames when state changes while optimizing color attribute allocations inside our per-cell drawing loops.
+
+**Verify Key Mapping Behavior**
+
+I am examining `KeyMap.cs` to ensure that key resolution properly strips shift modifiers for intuitive controls, while verifying how quit commands like `Esc` and `Ctrl+C` are handled across different menus without causing unintended exits during active gameplay sessions.
+
+**Refine Terminal Keyboard Handling**
+
+I am scrutinizing the keyboard event processing logic within `Terminal.Gui` and my own input handlers to ensure that key-down and key-up states behave reliably across legacy and kitty protocol terminals, preventing input stuck conditions and ensuring seamless navigation across menus and active gameplay sessions.
+
+**Prevent Unintended Key Repeat Actions**
+
+I am examining the input event handling logic in `GameView.cs` to ensure that key-repeat events for newly introduced toggles and actions are properly filtered out, preventing unintended rapid-fire triggers while securing control states against stuck inputs when switching views or losing focus.
+
+**Updating GitHub actions runner configuration**
+
+I am configuring our GitHub Actions workflows to explicitly target the latest .NET 11.0.x SDK versions, ensuring smooth and reliable builds in CI and release pipelines without encountering SDK version resolution quirks caused by roll-forward rules.
+
+**Confirming release workflow readiness**
+
+I am reviewing the final release pipeline configurations in `release.yml`, verifying that macOS artifact signing and cross-platform archive creation handle the updated runner environments smoothly. Concurrently, I am performing a final verification of the `Terminal.Gui` 2.6.0 dependency updates and package references to ensure complete compile-time stability before tagging.
+
+**Ensure zero dependency terminal audio**
+
+I am evaluating whether to integrate an optional, zero-dependency terminal bell for race cues rather than adding heavy native audio libraries that break single-file portability, while simultaneously confirming that our core domain libraries remain completely dependency-free and updating documentation to reflect our final architectural setup.
+
+**Synthesize comprehensive project prompt**
+
+I am compiling our accumulated findings into a detailed, all-encompassing prompt for Claude, synthesizing our entire suite of bug fixes, UI/UX enhancements, and architectural hardening steps into clear, actionable guidelines for the final refactoring phase.
+
+**Formulate comprehensive Claude prompt**
+
+I am synthesizing our entire architectural roadmap, verified package versions, and bug fixes into a final, detailed developer prompt for Claude, ensuring it receives precise API constraints, dependency boundaries, and file delivery formats to successfully execute the refactoring phase.
+
+**Confirming exact code references**
+
+I am meticulously reviewing our code reference list to guarantee zero hallucinations before assembling the final prompt, checking every class and method name from `Game.cs` and `GameKey.cs` to `Autopilot.cs` to ensure absolute accuracy during the upcoming refactoring phase.
+
+**Perform final code reference check**
+
+I am meticulously verifying every remaining class and method name against our codebase, double-checking the exact identifiers across `Game.cs`, `Autopilot.cs`, and `CarPhysics.cs` to guarantee absolute precision and eliminate any risk of hallucinated references as I prepare the final architectural payload for Claude.
+
+**Validating final code identifiers**
+
+I am executing a final review of our core project identifiers, checking specific storage and rendering methods in `FileRecordStore.cs` and `LapLogFormat.cs` to ensure absolute accuracy. Every class and file reference is verified, locking down precise signatures for the upcoming refactoring phase.
+
+
+
+Below is a concise audit of what I found across `TermRacer`, the verified dependency/SDK matrix (as of December 2026, so Claude doesn't have to guess offline), and a complete copy-paste prompt for Claude.
+
+---
+
+### Key Findings & Dependency Summary
+
+#### Dependencies & SDK Matrix (verified December 2026)
+
+| Item | Current | Latest Stable | Action |
+| --- | --- | --- | --- |
+| `global.json` SDK | `10.0.100` (`latestFeature`) | .NET `11.0.100` | Keep `"version": "10.0.100"` (do **not** pin `11.0.100`); change `"rollForward"` to `"latestMajor"` + `"allowPrerelease": false` so local Fedora `11.0.100` works |
+| `Directory.Build.props` TFM | `net10.0` | `net10.0` (LTS) / `net11.0` (STS) | Keep `net10.0` (builds cleanly on both SDK 10 and Fedora's SDK 11.0.100) |
+| CI / Release SDK (`actions/setup-dotnet@v6`) | `global-json-file: global.json` | `'11.0.x'` | Switch workflows to `dotnet-version: '11.0.x'` (avoids `setup-dotnet`'s `latestMajor` quirk resolving to 10.x LTS) |
+| `Terminal.Gui` | `2.5.0` | **`2.6.0`** | **Update to `2.6.0`** (includes kitty repeat-input fix, native ANSI size detection, `SynchronizationContext` fix, NativeAOT fix; breaking changes don't hit current `GameView`) |
+| `xunit.v3` | `4.0.1` | **`4.0.4`** | **Update to `4.0.4`** (bug-fix patch release) |
+| `actions/checkout` | `@v7` | `@v7` (`v7.0.1`) | Already latest major — keep |
+| `actions/setup-dotnet` | `@v6` | `@v6` | Already latest major — keep |
+| `actions/upload-artifact` | `@v7` | `@v7` (`v7.0.1`) | Already latest major — keep |
+| `actions/download-artifact` | `@v8` | `@v8` (`v8.0.2`) | Already latest major — keep |
+
+*(Note: `TermRacer.Core`, `TermRacer.Rendering`, and `TermRacer.Storage` have zero NuGet dependencies — keep them that way.)*
+
+#### Notable Bugs & UX Gaps Found
+* **HUD collision at 120×40 (`Hud.cs`):** Zen mode + Ghost + Speed + badge (and Replay mode with long lap numbers/gaps) can collide with the right-hand badge at the minimum 120 columns.
+* **No manual pause, restart, or replay shortcut (`Game.cs`, `GameView.cs`):** `Game.Paused` is overwritten unconditionally every 15 ms in `GameView.Tick()` for terminal size; there's no `P` pause, no `R` quick restart, and no way to jump straight from Results to watching the replay you just drove.
+* **Idle CPU burn (`GameView.cs`):** `Tick()` calls `SetNeedsDraw()` every 15 ms unconditionally, re-rasterizing the full pixel canvas even on static screens (`Replays`, paused race/replay, too-small prompt).
+* **Stuck-key hazard on pause/screen change (`Game.cs`, `GameView.cs`):** `Controls.Clear()` is only called on `ToggleAutopilot`, not on pause/resize/screen transitions.
+* **`Autopilot.Wide` sign discontinuity (`Autopilot.cs`):** Crossing `projection.Lateral == 0` flips `Math.Sign(projection.Lateral)`, producing a huge spike in `widening`.
+* **No training-reset action or corrupt-replay feedback (`Game.cs`, `IRecordStore.cs`):** Deleting `autopilot.tsv` manually is the only way to reset training; clicking a corrupt replay silently bounces back to the list.
+* **Missing driving/visual polish (`WorldPainter.cs`, `TrackGeometry.cs`, `ChaseCamera.cs`, `Hud.cs`):** Flat asphalt with no edge lines, no brake/reverse lights, no deterministic scenery/speed cues in the forest, no optional racing-line guide (`L`), no dynamic speed-based zoom, no visual throttle/brake/steering gauges, and no timeline scrub bar in the Replay viewer.
+* **Storage/validation edge cases (`FileRecordStore.cs`, `LapLogFormat.cs`, `AutopilotTrainer.cs`, `AutopilotFormat.cs`, `DataDirectory.cs`):** `.tmp` cleanup on failure, rejecting negative `wall_hits`/`off_track_seconds`, rejecting `limit < safe` in `Fits`, case-insensitive `Describe()` on Windows.
+* **Per-frame allocation on Results (`SceneRenderer.cs`):** Allocates a new `CellBuffer` every frame just to render the 2 key hints.
+
+---
+
+### Copy-Paste Prompt for Claude
+
+```text
+We previously did a comprehensive UI/UX and engineering overhaul on another app, and now we want to give `TermRacer` (C# / .NET, `TermRacer.Core`, `TermRacer.Rendering`, `TermRacer.Storage`, `TermRacer.Tui`) the same level of craft, game feel, robustness, and polish — while preserving its clean zero-dependency core/rendering/storage architecture, deterministic simulation, and exact existing records/training compatibility.
+
+Do not stop until every item below is finished cleanly. Iterate repeatedly if needed.
+
+===============================================================================
+0. ENVIRONMENT & DEPENDENCY REFERENCE (NO WEB ACCESS REQUIRED)
+===============================================================================
+You may not have web access (and nuget.org may be blocked in your sandbox). Use these verified facts (as of December 2026) — do NOT guess newer versions or invent APIs:
+
+A. **.NET SDK & Target Framework (CRITICAL — follow exactly):**
+   - Local environment: Fedora with `.NET SDK 11.0.100`. Do **NOT** pin `global.json` to `11.0.100` (we want the repo to stay usable on .NET 10 SDKs too).
+   - `global.json`: Keep `"version": "10.0.100"` and `"test": { "runner": "Microsoft.Testing.Platform" }`, change `"rollForward"` from `"latestFeature"` to `"latestMajor"`, and add `"allowPrerelease": false`. (Currently `"latestFeature"` blocks local `11.0.100`!)
+   - `Directory.Build.props`: Keep `<TargetFramework>net10.0</TargetFramework>`, `<LangVersion>latest</LangVersion>`, `<Nullable>enable</Nullable>`, `<ImplicitUsings>enable</ImplicitUsings>`, `<AnalysisLevel>latest</AnalysisLevel>`. `net10.0` is LTS and builds cleanly with both .NET 10 and Fedora's .NET 11.0.100 SDK.
+   - `.github/workflows/ci.yml` and `.github/workflows/release.yml`: Switch `actions/setup-dotnet@v6` from `global-json-file: global.json` to `dotnet-version: '11.0.x'` so GitHub Actions **always uses the latest stable .NET SDK**. (Reason: `actions/setup-dotnet` treats `rollForward: latestMajor` as "current LTS" and would otherwise install 10.x instead of 11.0.x.) Publishing `--self-contained` for `net10.0` works cleanly on SDK `11.0.x`.
+
+B. **NuGet Packages (`Directory.Packages.props`) — ALL packages in the repo:**
+   - `Terminal.Gui`: update `2.5.0` -> **`2.6.0`** (only referenced by `TermRacer.Tui`).
+     Verified `2.6.0` breaking changes vs `2.5.0`:
+       1. `View.Text` is no longer virtual (use `OnTextChanging` / `OnTextChanged`).
+       2. `IAcceptTarget` moved to `Terminal.Gui.Input`.
+       3. Legacy `ConfigurationManager` removed (use `TuiConfigurationBuilder` / Settings POCOs).
+       4. Types marked `[Obsolete]` in `2.4.17` removed.
+     None of those break `GameView`, `KeyMap`, `Program`, or `TerminalColors`. `2.6.0` also brings: *Kitty protocol: preserve repeated legacy input after detection*, *native ANSI size detection*, *SynchronizationContext fix*, and *NativeAOT `RuneJsonConverter` IL2026 fix*.
+     If NuGet is blocked in your sandbox, still update the version string cleanly in `Directory.Packages.props` and verify against the unchanged public `2.5.0`/`2.6.0` signatures (call it out clearly in your final summary!).
+   - `xunit.v3`: update `4.0.1` -> **`4.0.4`** (patch release; works with both `net10.0` and `net11.0`; Microsoft Testing Platform runner `xunit.v3.mtp-v2` is unchanged).
+   - Do **NOT** add any new NuGet packages. `TermRacer.Core`, `TermRacer.Rendering`, and `TermRacer.Storage` MUST remain zero-package-reference libraries.
+
+C. **GitHub Actions (ALL actions in the repo — already at latest majors, keep them):**
+   - `actions/checkout@v7` (latest is `v7.0.1`)
+   - `actions/setup-dotnet@v6` (latest major is `v6`)
+   - `actions/upload-artifact@v7` (latest is `v7.0.1`)
+   - `actions/download-artifact@v8` (latest is `v8.0.2`)
+   - Keep `.github/dependabot.yml` weekly updates for `github-actions` and `nuget`.
+   - Note: `ubuntu-latest` now points to Ubuntu 26.04. Ensure `ci.yml` keeps the `dotnet format whitespace --folder --verify-no-changes --exclude bin obj` check passing on every file you touch.
+   - Keep `release.yml`'s non-prerelease release, 6 self-contained single-file RIDs, macOS ad-hoc `codesign`, `SHA256SUMS.txt`, and tip-of-main `--latest` logic intact. Also verify `Publish` / `Test` steps work smoothly with `dotnet-version: '11.0.x'` (no breaking flags).
+   - Note: Do NOT add a third-party `gh` release action — stick with the built-in `gh release` CLI already in `release.yml`.
+
+===============================================================================
+1. HARD CONSTRAINTS (DO NOT BREAK)
+===============================================================================
+- **Keep project boundaries intact:** `Core` -> nothing; `Rendering` & `Storage` -> `Core`; `Tui` -> all three. Only `Tui` references `Terminal.Gui`.
+- **Keep `InvariantGlobalization=true`** in `TermRacer.Tui.csproj` (self-contained releases must need no ICU).
+- **Preserve Gullwing Park compatibility:** Do NOT change `Circuits.Gullwing`'s geometry or `Track.Id` hash (`gullwing-park-5e8f8786`), so existing `laps.tsv`, `replays/*.tsv.gz`, and `autopilot.tsv` remain 100% compatible.
+- **Preserve untrained autopilot behavior:** Untrained `AutopilotTrainer` must continue to produce the exact default `SpeedProfile` and clean, zero-grass, zero-wall laps on Gullwing Park.
+- **Preserve `PixelCanvas` canonical scanline tiling:** Shared edges between adjacent quads MUST continue to tile without gaps (`TrianglesSharingAnEdgeLeaveNoGaps`).
+- **Preserve deterministic rendering:** Rendering the same `Game` state into two `CellBuffer`s must produce zero `FrameDiff` runs.
+- **Preserve existing documented TSV formats** (`docs/data-files.md`) — additive backwards-compatible improvements only if truly needed (and keep `LapLogFormat` read-by-name migration working).
+- **Keep `120 × 40` as the minimum supported terminal size**, and ensure every screen fills every cell (`\0` never left unpainted) without clipping or overlapping text at `120 × 40`.
+- **Format-clean:** Follow existing C# style (file-scoped namespaces, explicit `using`s matching each project, primary constructors where natural, minimal/no unnecessary comments, whitespace clean for `dotnet format whitespace`).
+- **No external audio dependencies** — if you add terminal-bell feedback, make it strictly opt-in/default-off (`\a`) and isolated to `Tui`.
+
+===============================================================================
+2. EXACT BUGS & ROUGH EDGES TO FIX
+===============================================================================
+1. **`Hud.TopBar` & `Hud.ReplayTopBar` collision at 120 columns (`src/TermRacer.Rendering/Hud.cs`):**
+   At `target.Width = 120`, Zen mode + Ghost + Speed + badge (or Replay with `"Zen lap 100 · autopilot"` + long time + ghost gap) can reach/overwrite the right-aligned badge (`Autopilot` / `Manual` / `Paused` / `0.25x`). Measure available space before writing the badge, compact/truncate middle fields gracefully when tight (e.g., drop redundant `"Speed "` label -> `"158 km/h"`, truncate replay description with `…`), and guarantee at least 1 cell of padding before the right badge even at 120 columns with 3-digit lap counts and minute-long gaps (`+1:23.456`).
+2. **`GameView.Tick()` overwrites pause & wastes CPU on static screens (`src/TermRacer.Tui/GameView.cs`):**
+   - Currently `game.Paused = !SceneRenderer.Fits(Viewport.Width, Viewport.Height);` unconditionally overwrites `Paused` every 15 ms, making manual pause impossible. Separate **terminal-too-small pause** (`TooSmall` / `ViewportPaused`) from **user pause** (`UserPaused`) in `Game` so `game.Paused` is true if either is active.
+   - Currently `Tick()` calls `SetNeedsDraw()` every 15 ms even when paused or on static screens (`Replays`, `TooSmall`, paused `Replay`). Track dirtiness / whether animation is active (or key pressed / viewport changed / `ScreenChanged` / `ClearedContents` / `Game.Advance` changed state) so idle screens stop re-rasterizing the full canvas 66×/sec.
+3. **Stuck controls on pause / resize / screen transition (`src/TermRacer.Core/Game.cs`, `RaceSession.cs`):**
+   Clear `Race.Controls` when pausing, leaving a race, or entering `Results` (and in `ReleaseAware` mode, ensure stale held keys can't persist across a resize/pause when a key-up event is dropped).
+4. **`Autopilot.Wide` sign discontinuity (`src/TermRacer.Core/Autopilot.cs`):**
+   `var wide = (projection.Lateral - offset) * Math.Sign(projection.Lateral);` flips sign when crossing `projection.Lateral == 0`, causing `widening = (wide - lastWide) / dt` to spike massively on the next step. Track the previous signed side (or compare against the line edge directly with continuous sign relative to the closer/outer track edge, or reset `widening = 0` when `Math.Sign(projection.Lateral)` changes) so `widening` is always smooth and physically meaningful.
+   Also handle `alpha == 0` gracefully when reversing while stuck (pick a consistent non-zero steer sign like `1` instead of `-Math.Sign(0) == 0`).
+5. **`SceneRenderer.RenderRace` per-frame allocation (`src/TermRacer.Rendering/SceneRenderer.cs`):**
+   On the Results screen, `new CellBuffer(PanelWidth - 2, 1)` is allocated every single frame just to center `ResultHints`. Write directly into `target` centered inside the box (`left + 1`, `PanelWidth - 2`) with zero allocation.
+6. **`Game.Watch` / `Game.Load` silent bounce on corrupt replays (`src/TermRacer.Core/Game.cs`):**
+   When selecting a replay whose `.tsv.gz` is corrupt or missing, `Watch` silently forgets it and re-opens the list with no explanation. Expose a transient status/notice message on `Game` (e.g., `Notice` with timestamp/auto-clear or cleared on next action) so `SceneRenderer` shows a clear banner (e.g., `"That replay file could not be read and was removed from the list"`).
+7. **`AutopilotTrainer.Fits` & `AutopilotFormat.Read` validation (`src/TermRacer.Core/AutopilotTrainer.cs`, `src/TermRacer.Storage/AutopilotFormat.cs`):**
+   - Reject corrupt models where `factor.Limit < factor.Safe` (Wait: remember `double.PositiveInfinity >= factor.Safe` is true, and `NaN` fails both comparisons!).
+   - Reject negative `start` or non-positive `length` in `AutopilotFormat.Read`.
+8. **`LapLogFormat.TryRecord` negative stats (`src/TermRacer.Storage/LapLogFormat.cs`):**
+   Reject/mark unreadable rows with negative `wall_hits` or negative/NaN `off_track_seconds` instead of accepting impossible negative values.
+9. **`FileRecordStore.WriteAtomically` temp file leak (`src/TermRacer.Storage/FileRecordStore.cs`):**
+   Delete `temporary` in a `catch` block (best-effort) if writing fails midway, so partial `.tmp` files aren't left behind. Also consider flushing to disk (`stream.Flush(flushToDisk: true)` if non-throwing / safe on all platforms) before `File.Move`.
+10. **`DataDirectory.Describe` Windows case handling (`src/TermRacer.Storage/DataDirectory.cs`):**
+    Accept an optional `bool ignoreCase` (or use `OperatingSystem.IsWindows()` in the default overload) so `C:\users\foo\...` matches `C:\Users\foo` cleanly on Windows while staying case-sensitive (`Ordinal`) on Unix.
+11. **`Game.Record` replay list cursor (`src/TermRacer.Core/Game.cs`):**
+    When a new lap is added, `WithReplays()` is newest-first; keep `OpenReplays()` clean and optionally preserve selection by `Replay` name instead of stale index when refreshing the list after a corrupt file removal.
+
+===============================================================================
+3. HIGH-IMPACT UI/UX & GAME-FEEL ENHANCEMENTS
+===============================================================================
+
+A. **Controls & Race Flow (`Core/Game.cs`, `Core/GameKey.cs`, `Tui/KeyMap.cs`, `Tui/GameView.cs`)**
+- Add clean, debounced **new keys** (guard repeats in `GameView.OnKeyDown` for every toggle/action key!):
+  - **`P`** (`GameKey.Pause`): manual pause/resume during a race (shows a clean `Paused` overlay panel with `Resume` / `Restart` / `Menu` hints; freezes clock and clears held controls).
+  - **`R`** (`GameKey.Restart`): instant restart of the current mode during a race (or paused) and from the Results screen — zero trip back to the menu! (Still finishes/collects any already-completed laps before resetting.)
+  - **`L`** (`GameKey.ToggleRacingLine`): show/hide a subtle racing-line & braking-zone overlay on the track (default **off** or subtle? Default **on** for braking markers or **off** for pure look — pick a tasteful default, e.g., **off** so first-frame visuals stay clean and authentic, with `L` clearly hinted!).
+  - **`W` or `Enter` on Results screen**: allow pressing **`R`** to race again, **`V`** (or `WatchReplay` choice) to immediately watch the replay of the lap you just finished, **`Enter`** back to menu, **`Esc`** to quit!
+  - **Menu navigation wrap-around & Replays paging:** Allow `Up`/`Down` in menus and replay list to wrap (or clamp cleanly — pick one consistent UX and document it); add `PageUp`/`PageDown`/`Home`/`End` support in the Replay list and Replay viewer (`Home`/`End` jumps to start/end of replay!).
+  - **CLI polish (`Program.cs`):** Support `--help` / `-h` (printing controls, modes, data directory resolution, and `--version` usage cleanly and exiting 0).
+
+B. **Menu Screen Polish & Autopilot Reset (`Rendering/SceneRenderer.cs`, `Core/Game.cs`, `Core/IRecordStore.cs`, `Storage/FileRecordStore.cs`)**
+- Fix vertical breathing room at `120 × 40`: right now the track preview ends at row 27 right against `optionsRow = 28`. Balance `previewTop`, preview height, and menu rows so there is clean padding above and below the preview and between options/status/hints without clipping.
+- **Expand `PixelFont.cs`:** Add missing uppercase letters/symbols needed for crisp banners/titles (`+`, `/`, `%`, `!`, and common letters like `B, D, F, G, H, I, L, N, O, P, S, U, V, W, Y, Z`) while keeping existing glyph metrics and tests untouched.
+- **Clean Results Panel (`RenderRace` when `finished == true`):**
+  Show richer lap stats cleanly inside the panel (enlarge `PanelHeight` slightly if needed, still centered and fitting cleanly inside `120 × 40`):
+  - Large pixel-font lap time
+  - Record comparison (`New record` / `Record X:XX.XXX  +X.XXX`, plus `You X:XX.XXX` when overall record is autopilot/mixed)
+  - Compact stats line: `Driver` (`manual` / `autopilot` / `mixed`), `Wall hits`, `Off track X.XX s` (highlighted orange if > 0)
+  - Clean hint row: `R race again`, `Enter menu`, `Esc quit` (and `V replay` when a replay was saved!).
+- **Replay List Polish (`RenderReplays`):**
+  - Show a subtle **scroll indicator / position counter** (`1–18 of 42`) and a header divider line.
+  - Add a **compact stats/flags column** (e.g., `walls` / `grass` indicator or clean marker for standing vs flying start).
+  - Add **`Delete` (with inline 2-step confirmation: press `D`/`Delete` twice or `Y`/`N`? Watch out: `D` is steer right in racing, `KeyCode.Delete` is safe!)** to delete a single saved replay (deleting the file from storage + forgetting from history, keeping its row in `laps.tsv`).
+  - Keep `Autopilot` training status visible on the menu, and show a **clean in-menu way to reset autopilot training** (e.g., a guarded key like `X` with 2-step confirmation `"Press X again to reset autopilot training"`, or a dedicated menu action — wire `DeleteAutopilot()` through `IRecordStore`, `MemoryRecordStore`, and `FileRecordStore`!). Do NOT delete lap history or replays when resetting training.
+
+C. **Track Visuals, Car Readability & Speed Perception (`Rendering/TrackGeometry.cs`, `WorldPainter.cs`, `ChaseCamera.cs`, `Palette.cs`)**
+- **Crisp white track-edge lines** on both sides of the asphalt (makes judging track limits dramatically easier at speed!).
+- **Subtle asphalt finish-box / starting grid marker** behind the chequered line so the standing start feels grounded.
+- **Deterministic scenery in the forest background** (`WorldPainter` / `TrackGeometry`): precompute a deterministic, seeded scatter of stylized tree/bush clusters (simple two-tone darker/lighter quads or small polygons) well outside the outer barriers (`Distance > WallOffset + 6`). Gives a **huge** sense of speed down the 320 m straight without cluttering the road or hurting FPS (culled with the same camera AABB check!). Keep `Camera` / `TrackGeometry` strictly deterministic.
+- **Optional Racing Line & Braking-Zone Overlay** (toggled by `L`): draw the precomputed `RacingLine` subtly on the asphalt, color-coded by braking/cornering intensity (e.g., cool blue/cyan on straights/flat, amber/red where `SpeedProfile` decelerates hard). Helps human players learn Gullwing Park organically!
+- **Car Brake Lights & Reverse Lights (`WorldPainter.PaintCar`):**
+  Pass optional `ControlInput` (or `braking` / `reversing` bools — keep backwards-compatible overload so existing tests don't break!). When braking forward, illuminate crisp bright red tail lights on the rear corners; when reversing, illuminate crisp white reverse lights. Works in both live races and the Replay viewer (derive from `ReplaySample.Brake` / `ReplaySample.Speed`)!
+- **Subtle Skid Marks / Off-Track Trail (Optional, Bounded Ring Buffer):**
+  A tiny fixed-size ring buffer in `RaceSession` or `SceneRenderer` (zero heap churn) recording recent positions while hard-braking, near peak lateral grip, or on grass, rendered as faint dark marks on asphalt / dirt flecks on grass. Resets cleanly on new race / restart.
+- **Dynamic Speed-Based Camera Zoom (`ChaseCamera.cs`):**
+  Keep `ChaseCamera`'s default constructor signature and tests intact, and optionally zoom slightly outward with speed (e.g., gentle `±12%` range, eased smoothly in subject time, snapped to the pixel grid as before so static scenery never shimmers!). Gives better sightlines into high-speed braking zones without sacrificing low-speed corner detail.
+- **Minimap Polish (`WorldPainter.PaintMinimap`):**
+  Add a crisp 1px subtle border around the darkened minimap frame, and a slightly cleaner start/finish marker so the minimap pops against both forest and grass.
+
+D. **Driving HUD & Replay Viewer Polish (`Rendering/Hud.cs`, `Rendering/SceneRenderer.cs`, `Rendering/TimeFormat.cs`)**
+- **Visual Pedal & Steering Gauges in `BottomBar` / `ReplayBottomBar`:**
+  Instead of only binary text `"Throttle"` / `"Brake"`, draw compact crisp mini bars (e.g., 4–5 cell bar gauge for throttle/brake magnitude and a subtle `◂──│──▸` steering indicator showing live `car.Steer` from `-1` to `+1` — especially great for watching the autopilot and replays!). Keep text concise so everything fits cleanly at 120 columns.
+- **Live Sector / Progress Cue:**
+  Optionally show a tiny checkpoint/lap progress indicator (e.g., `S2` or `3/12` gates, or thin horizontal lap-progress bar in the replay viewer!) so players always know how far along the lap they are.
+- **Replay Viewer Timeline / Scrub Bar (`Hud.ReplayBottomBar` or row `Height - 2`):**
+  Draw a full-width sleek progress bar across the Replay viewer showing:
+  - Elapsed portion vs remaining portion
+  - Playhead marker (`┃` or bright orange block)
+  - Subtle tick/color tint for **autopilot** segments vs **manual** segments and **off-track (grass)** segments directly along the timeline! That makes inspecting saved laps genuinely insightful and fun.
+- **Ghost Gap Smoothing / Clarity:**
+  Keep exact millisecond `GhostGap` formatting (`+0.412` red, `-0.238` green), and ensure `Ghost off` / `No ghost` states are clear without crowding the bar. Show a subtle `"Best lap"` badge/note on the ghost dot legend when appropriate (very minimal — don't clutter the road!).
+- **Terminal-Too-Small Prompt (`RenderTooSmall`):**
+  Make it resilient even at tiny sizes (e.g., `40 × 10`), showing current vs required size (`120 × 40`) without clipping off-screen.
+- **Optional Terminal Bell (`Tui`, default OFF):**
+  Tiny zero-dependency toggle (e.g., `--bell` flag or off by default) that writes `\a` on lap complete / new record. Do NOT enable by default so terminals stay quiet unless opted in.
+
+E. **Replay Viewer & Ghost Polish (`Core/ReplayPlayer.cs`, `Core/RaceSession.cs`, `Core/LapHistory.cs`)**
+- Add `JumpStart()` / `JumpEnd()` on `ReplayPlayer` (for `Home`/`End`).
+- Ensure `ReplayPlayer` exposes `ControlInput` or `Braking`/`Reversing` cleanly for brake/reverse lights during replay playback.
+- Add **ghost comparison toggle in Replay viewer**: allow comparing against the overall fastest matching-start lap (default, skipping self — already done), and show a crisp `Ghost` badge when a ghost exists.
+- Consider **Best Manual Lap Ghost**? If you want to keep it minimal, keep the fastest overall ghost as default; optionally let `G` cycle `Fastest` -> `Manual best` -> `Off` (only when a distinct manual best exists, otherwise `On` -> `Off`!). That's a huge win when the autopilot has already set a 51.4 s record and a human player wants to chase their own personal best! (Keep `GhostVisible` backwards-compatible for existing tests, or update tests cleanly.)
+
+F. **Storage & Docs Hardening (`src/TermRacer.Storage/`, `README.md`, `docs/`)**
+- Add `DeleteAutopilot()` to `IRecordStore`, `MemoryRecordStore`, and `FileRecordStore` (safe against missing file, uses `Attempt`).
+- Verify `FileRecordStore.WriteAtomically` cleans up `*.tmp` on failure.
+- Verify `LapLogFormat` rejects negative `wall_hits` / `off_track_seconds`, preserving backwards-compatible `# unreadable:` handling.
+- Verify `AutopilotFormat.Read` rejects negative `start`, non-positive `length`, or `limit < safe` / `NaN`.
+- Update `README.md`, `docs/architecture.md`, and `docs/data-files.md` to match every new key, feature, SDK note (`global.json` `latestMajor` / CI `11.0.x`), `Terminal.Gui 2.6.0`, `xunit.v3 4.0.4`, and storage/menu option.
+
+===============================================================================
+4. TESTING & VERIFICATION
+===============================================================================
+Add/update fast, deterministic unit tests across all three test projects (keeping them fast and 100% deterministic):
+- **Core tests (`TermRacer.Core.Tests`):**
+  - Manual pause (`UserPaused` + `ViewportPaused` interaction, clock frozen, controls cleared).
+  - Instant restart (`R`) during race, while paused, and from Results (collects completed laps first, resets car/clock/ghosts cleanly).
+  - `Autopilot.Wide` continuity across `projection.Lateral == 0` (no spike in `widening`), and non-zero steer when stuck with `alpha == 0`.
+  - `AutopilotTrainer.Fits` rejects `limit < safe` and `NaN` values; reset training clears factors & calls `store.DeleteAutopilot()` without deleting `laps.tsv` or replays.
+  - Corrupt replay `Notice` message set and cleared appropriately.
+  - `ReplayPlayer.JumpStart()` / `JumpEnd()`, and ghost cycling (`Fastest` / `Manual` / `Off`) if added.
+  - Existing autopilot learning curve (`PracticeMakesTheAutopilotFaster`) still passes with zero grass and zero wall hits!
+- **Rendering tests (`TermRacer.Rendering.Tests`):**
+  - `Hud.TopBar` and `Hud.ReplayTopBar` never overlap the right-hand badge at exact `120` columns even with Zen mode, lap `123`, long replay label (`Zen lap 123 · autopilot`), and gap `"+1:23.456"`.
+  - `SceneRenderer` paints every cell (`'\0'` check) across **all** screens including new `Paused` overlay, Results with stats, `Replays` with delete-confirmation notice, `Replay` with scrub timeline, racing-line overlay toggled on/off, brake lights, and `TooSmall` at tiny sizes (e.g., `40 × 10`).
+  - `ChaseCamera` dynamic zoom (if added) stays smooth, snaps to pixel grid, and preserves subject switching.
+  - `PixelCanvas` canonical tiling test still passes untouched.
+  - Determinism check: unchanged state still yields zero `FrameDiff` runs.
+- **Storage tests (`TermRacer.Storage.Tests`):**
+  - `FileRecordStore.DeleteAutopilot()` removes file cleanly (and succeeds as no-op when absent).
+  - `LapLogFormat` rejects negative `wall_hits` and negative `off_track_seconds` as `# unreadable:`.
+  - `AutopilotFormat.Read` rejects negative `start`, non-positive `length`, and `limit < safe`.
+  - `DataDirectory.Describe` with `ignoreCase: true` matches differing drive/folder casing; `ignoreCase: false` stays case-sensitive.
+  - `WriteAtomically` leaves no `.tmp` file behind on write failure.
+- **Verify formatting & builds:**
+  - If NuGet is available: run `dotnet restore`, `dotnet build --no-restore -c Release`, `dotnet test --no-build -c Release`, and `dotnet format whitespace --folder --verify-no-changes --exclude bin obj`.
+  - If NuGet is blocked: build `Core`, `Rendering`, and `Storage` directly, run all test files through a temporary runner (never include the shim in the archive!), compile-check `TermRacer.Tui` carefully against `Terminal.Gui 2.6.0` signatures (zero usage of the 4 breaking changes listed in Section 0B), and explicitly state in your summary what could and could not be executed in the sandbox.
+
+===============================================================================
+5. DELIVERY RULES
+===============================================================================
+- Clean SOLID architecture matching the repo's existing layout (`Core`, `Rendering`, `Storage`, `Tui`, `tests/*`, `docs/*`, `.github/workflows/*`).
+- Low verbosity, matching existing code style (explicit `using`s, file-scoped namespaces, minimal/no unnecessary comments, whitespace-clean).
+- Deliver all changed/new files in **one `tar.gz`** archive with unambiguous repo-relative paths (e.g., top-level `TermRacer/` folder matching the previous archive convention).
+- **Do NOT include any file that has not changed.**
+- Explicitly list **any files to delete** (if any).
+- **No bespoke sed/patch scripts** — full files only for anything that changes.
+- In your final summary, clearly separate: (a) what was verified with real compilation/tests, (b) what was only static/stub-checked (if NuGet was blocked), and (c) the exact `global.json` / CI / NuGet updates applied.
+```
+
+---
+
+### Quick note on two choices I kept conservative
+1. **No new circuit forced in the main prompt:** Adding a second circuit is fun, and `Track.Id` already isolates records cleanly — if you want Claude to also build 1–2 extra circuits + a track picker on the menu, just add one sentence under Section 3B asking for it.
+2. **Keep `net10.0` as TFM with `rollForward: latestMajor`:** That lets Fedora's `.NET 11.0.100` build locally with zero complaints *without* locking out anyone on .NET 10 LTS, while `dotnet-version: '11.0.x'` guarantees GitHub Actions builds and publishes on the latest .NET SDK.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 ================================================================================
@@ -8930,9 +9476,9 @@ MODIFIED: 2026-10-01 23:30:04 (UTC)
 
 
 ===============================================================================
-EXPORT COMPLETED (UTC): 2026-10-01 23:50:24
-Total Files Exported:   125
-Total Source Size:      0.26 MB (268173 bytes)
+EXPORT COMPLETED (UTC): 2026-12-24 13:05:24
+Total Files Exported:   127
+Total Source Size:      0.30 MB (316945 bytes)
 Output File:            /home/kushal/src/dotnet/TermRacer/docs/llm/dump.txt
 ===============================================================================
-DUMP SHA256 (of all lines above this one): 5987d2bfd7564c85338eed5d2d632566539bc5227d8a1b0cf775371e09fc3cd8
+DUMP SHA256 (of all lines above this one): 1583534dea6f9a093361da9d6452f98b5f58c93e57cc272909b25b6831ab94b8
