@@ -1,12 +1,12 @@
 ===============================================================================
 PROJECT EXPORT
-Generated (UTC): 2026-12-24 13:11:05
+Generated (UTC): 2026-12-24 13:52:47
 Project Path:    /home/kushal/src/dotnet/TermRacer
-Git Commit:      d224dd120dc79f90565f0a175e65ca63965bf75f
+Git Commit:      c55de1622fe56c59f80743977bdf54d6d32ecf48
 Git Branch:      main
 Git Dirty:       no
-.NET SDK:        10.0.116
-Files Exported:  127
+.NET SDK:        11.0.100
+Files Exported:  134
 ===============================================================================
 
 DIRECTORY STRUCTURE (exported files only):
@@ -37,6 +37,7 @@ DIRECTORY STRUCTURE (exported files only):
     global.json
     src/
         TermRacer.Core/
+            Arc.cs
             Autopilot.cs
             AutopilotModel.cs
             AutopilotTrainer.cs
@@ -58,6 +59,7 @@ DIRECTORY STRUCTURE (exported files only):
             GameScreen.cs
             Gate.cs
             Geometry.cs
+            GhostChoice.cs
             IRecordStore.cs
             LapEvent.cs
             LapHistory.cs
@@ -75,6 +77,7 @@ DIRECTORY STRUCTURE (exported files only):
             ReplayPlayer.cs
             ReplaySample.cs
             SpeedProfile.cs
+            Straight.cs
             Surface.cs
             TelemetryFrame.cs
             TermRacer.Core.csproj
@@ -119,6 +122,7 @@ DIRECTORY STRUCTURE (exported files only):
             Program.cs
             TermRacer.Tui.csproj
             TerminalColors.cs
+            Usage.cs
     tests/
         TermRacer.Core.Tests/
             AutopilotTests.cs
@@ -143,10 +147,13 @@ DIRECTORY STRUCTURE (exported files only):
             CellBufferTests.cs
             Fixtures.cs
             FrameDiffTests.cs
+            HudTests.cs
             PixelCanvasTests.cs
+            ReadOnlyStore.cs
             SceneRendererTests.cs
             TermRacer.Rendering.Tests.csproj
             TimeFormatTests.cs
+            WorldPainterTests.cs
         TermRacer.Storage.Tests/
             AutopilotFormatTests.cs
             DataDirectoryTests.cs
@@ -186,8 +193,8 @@ updates:
 FILE:     .github/workflows/ci.yml
 SIZE:     1.06 KB (1088 bytes)
 LINES:    51
-SHA256:   ca8d2f39ce30a31d6050e3879e788499be8b1ebcdecbb32d55b1a9199aaf484b
-MODIFIED: 2026-10-01 23:41:58 (UTC)
+SHA256:   40ceb38d99429c999150a33e0ea6d440d73e90115427c2a2e8d75d8698f54305
+MODIFIED: 2026-12-24 13:47:33 (UTC)
 ================================================================================
 
 name: CI
@@ -195,9 +202,8 @@ name: CI
 on:
   pull_request:
   push:
-    branches-ignore:
-      - main
-  workflow_call:
+    branches:
+      - '**'
   workflow_dispatch:
 
 permissions:
@@ -222,6 +228,7 @@ jobs:
           - windows-latest
           - macos-latest
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
 
@@ -245,10 +252,10 @@ jobs:
 
 ================================================================================
 FILE:     .github/workflows/release.yml
-SIZE:     3.32 KB (3395 bytes)
-LINES:    126
-SHA256:   52e7089146f7cf5bef050e123974896b39b994adfdd2b106fe72b87de7d55f7f
-MODIFIED: 2026-10-01 23:41:58 (UTC)
+SIZE:     4.64 KB (4755 bytes)
+LINES:    159
+SHA256:   91d5adc7aa81f04646053cacda2e058ea3fe16995d394effa506dae11429b6f4
+MODIFIED: 2026-12-24 13:47:33 (UTC)
 ================================================================================
 
 name: Release
@@ -268,15 +275,11 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: true
 
 jobs:
-  test:
-    name: Test
-    uses: ./.github/workflows/ci.yml
-
-  publish:
-    name: Publish (${{ matrix.rid }})
-    needs: test
+  build:
+    name: Build (${{ matrix.rid }})
+    continue-on-error: true
     strategy:
-      fail-fast: true
+      fail-fast: false
       matrix:
         include:
           - rid: linux-x64
@@ -292,12 +295,16 @@ jobs:
           - rid: win-arm64
             os: windows-latest
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
 
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
+
+      - name: Test
+        run: dotnet test --configuration Release
 
       - name: Publish
         shell: bash
@@ -340,16 +347,39 @@ jobs:
 
   release:
     name: Release
-    needs: publish
+    needs: build
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
+    env:
+      TARGETS: linux-x64 linux-arm64 osx-x64 osx-arm64 win-x64 win-arm64
     steps:
       - uses: actions/download-artifact@v8
         with:
           pattern: termracer-*
           path: dist
           merge-multiple: true
+
+      - name: Check targets
+        id: targets
+        run: |
+          mkdir -p dist
+          missing=""
+          for target in ${TARGETS}; do
+            if ! compgen -G "dist/termracer-${VERSION}-${target}.*" > /dev/null; then
+              missing="${missing:+${missing}, }${target}"
+            fi
+          done
+          if ! compgen -G "dist/termracer-*" > /dev/null; then
+            echo "::error::No target could be built, so there is nothing to release."
+            exit 1
+          fi
+          if [ -n "${missing}" ]; then
+            echo "::warning::Releasing without ${missing}."
+          fi
+          echo "missing=${missing}" >> "${GITHUB_OUTPUT}"
 
       - name: Checksums
         working-directory: dist
@@ -360,6 +390,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           HEAD_MESSAGE: ${{ github.event.head_commit.message }}
+          MISSING: ${{ steps.targets.outputs.missing }}
         run: |
           tag="v${VERSION}"
           tip="$(gh api "repos/${GH_REPO}/commits/${GITHUB_REF_NAME}" --jq .sha)"
@@ -367,14 +398,23 @@ jobs:
           if [ "${tip}" = "${GITHUB_SHA}" ]; then
             latest=true
           fi
+          {
+            if [ -n "${HEAD_MESSAGE}" ]; then
+              printf '%s\n\n' "${HEAD_MESSAGE}"
+            fi
+            if [ -n "${MISSING}" ]; then
+              printf '**Not in this release:** %s. The build or its tests failed there.\n\n' "${MISSING}"
+            fi
+            gh api "repos/${GH_REPO}/releases/generate-notes" -f tag_name="${tag}" -f target_commitish="${GITHUB_SHA}" --jq .body
+          } > notes.md
           if gh release view "${tag}" > /dev/null 2>&1; then
             gh release upload "${tag}" dist/* --clobber
+            gh release edit "${tag}" --notes-file notes.md
           else
             gh release create "${tag}" dist/* \
               --target "${GITHUB_SHA}" \
               --title "TermRacer ${VERSION}" \
-              --notes "${HEAD_MESSAGE}" \
-              --generate-notes \
+              --notes-file notes.md \
               --latest="${latest}"
           fi
 
@@ -403,13 +443,13 @@ termracer-data/
 FILE:     Directory.Build.props
 SIZE:     0.25 KB (261 bytes)
 LINES:    9
-SHA256:   d1cedb8cbebd9f0489079e7c6aebc17a62c56b466b455389ff1c1ad997c07b21
-MODIFIED: 2026-10-01 22:56:24 (UTC)
+SHA256:   b1b9d9420fea655078cf6fd628cb7dd387264291fba8df937cc3c14c0ef818fd
+MODIFIED: 2026-12-24 13:47:33 (UTC)
 ================================================================================
 
 <Project>
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -439,10 +479,10 @@ MODIFIED: 2026-12-24 13:10:45 (UTC)
 
 ================================================================================
 FILE:     README.md
-SIZE:     6.31 KB (6460 bytes)
-LINES:    96
-SHA256:   d33d4171e9aacc90928e67eede68dda8d6990d3b7956a6f5e5e0083ddbb3325a
-MODIFIED: 2026-10-01 23:43:56 (UTC)
+SIZE:     7.74 KB (7921 bytes)
+LINES:    108
+SHA256:   d9948b300d4f0f4d835c88d51790f23fcf69d3a8fa7f48ff78ce176ea359fe4f
+MODIFIED: 2026-12-24 13:47:33 (UTC)
 ================================================================================
 
 # TermRacer
@@ -452,15 +492,16 @@ Top-down racing in the terminal. One circuit, a timed lap or endless laps, an au
 ## Requirements
 
 - A 24-bit colour terminal of at least 120 × 40 cells. Smaller windows get a resize prompt and the game waits.
-- To build from source: .NET 10 SDK (any 10.0 feature band; see `global.json`).
+- To build from source: .NET 11 SDK, 11.0.100 or any later 11.0 version (see `global.json`).
+- x64 builds need a CPU with SSE4.2 and POPCNT (x86-64-v2), the minimum for .NET 11.
 
 ## Install
 
-Every push to `main` publishes a release with self-contained single-file builds for Linux, macOS and Windows on x64 and arm64, plus `SHA256SUMS.txt`. Download the archive for your platform, unpack it and run `termracer` (`termracer.exe` on Windows). No .NET install is needed.
+Every push to `main` publishes a release with self-contained single-file builds for Linux, macOS and Windows on x64 and arm64, plus `SHA256SUMS.txt`. If a platform fails to build or its tests fail, the release still ships the others and its notes name the missing ones. Download the archive for your platform, unpack it and run `termracer` (`termracer.exe` on Windows). No .NET install is needed.
 
 macOS marks downloaded files as quarantined; clear that once with `xattr -d com.apple.quarantine termracer`.
 
-`termracer --version` prints the version and exits.
+`termracer --help` lists the keys and the data folder in use; `termracer --version` prints the version.
 
 ## Run and test
 
@@ -479,24 +520,35 @@ dotnet test
 | ↓ or S | Brake; reverse when stopped | Slower playback |
 | ← → or A D | Steer | Seek 5 s back or forward |
 | Tab | Switch between manual driving and autopilot | |
-| G | Show or hide the ghost | Show or hide the ghost |
-| Enter or Space | | Pause; replay from the start at the end |
+| P | Pause or resume | Pause or resume |
+| R | Restart | Play from the start |
+| G | Ghost: fastest lap, your best lap, off | Ghost: fastest lap, your best lap, off |
+| L | Show or hide the racing line | |
+| Enter or Space | Resume when paused | Pause; replay from the start at the end |
 | Backspace | Back to the menu | Back to the replay list |
 | Esc | Quit immediately | Quit immediately |
 
-In menus, ↑ ↓ choose, Enter or Space confirms and Backspace goes back. Esc quits from anywhere without asking.
+In menus, ↑ ↓ choose, Enter or Space confirms and Backspace goes back. After a single lap, R races again and V watches the lap you just drove. Esc quits from anywhere without asking.
+
+The pedals are released when you pause. A race you are driving also pauses when the window becomes too small, and waits for P once it fits again.
 
 Terminals that report key releases through the kitty keyboard protocol (kitty, WezTerm, foot, Ghostty, Windows Terminal) get exact hold-to-drive controls. In other terminals the throttle stays on after one press until you brake, and steering lasts as long as key repeats keep arriving.
 
 ## Modes
 
-- **Single lap**: one timed lap. The car starts just behind the line, the clock starts when you cross it, and the race ends when you cross it again with every checkpoint passed. The final time and how it compares with the record are shown until you press Enter or Esc.
+- **Single lap**: one timed lap. The car starts just behind the line, the clock starts when you cross it, and the race ends when you cross it again with every checkpoint passed. The result shows the time, how it compares with the record and with your own best, and whether the lap was clean.
 - **Zen mode**: no lap limit. Current, last and best lap times are shown for reference. Leave with Backspace (back to the menu) or Esc (quit).
-- **Replays**: every completed lap is saved with how it was driven: position, speed, throttle, brake and steering, and whether you or the autopilot had the wheel. Pick one from the list to watch it with the chase camera, scrub through it, change the speed, and compare it with the fastest lap's ghost.
+- **Replays**: every completed lap is saved with how it was driven: position, speed, throttle, brake and steering, and whether you or the autopilot had the wheel. Pick one from the list to watch it with the chase camera, scrub through it, change the speed, and compare it with a ghost. The timeline shows how the lap was driven: blue for you, cream for the autopilot, orange off the track.
 
 ## Ghost
 
 While racing, a translucent car drives the fastest lap recorded so far, and the top bar shows the live gap to it (green when you are ahead, red when behind). A lap from a standing start (any first lap) is compared with the fastest standing lap; later laps in Zen mode are compared with the fastest flying lap. A new record becomes the ghost from the next lap on.
+
+The autopilot soon holds the record, so G switches to the ghost of your own fastest manual lap when there is one, and then hides the ghost.
+
+## Racing line
+
+L draws the line ahead of the car. Its colour compares your speed with the speed that part of the track allows, braking included: green is fine, orange is too fast, red is much too fast. Brake when the red reaches you. Red tail lights show when a car brakes, white ones when it reverses.
 
 ## Autopilot that learns
 
@@ -520,8 +572,8 @@ TermRacer.slnx
 global.json                    SDK roll-forward and MTP test runner
 Directory.Build.props          shared compiler settings
 Directory.Packages.props       central package versions
-.github/workflows/ci.yml       build, test and format check on Linux, Windows and macOS
-.github/workflows/release.yml  test, publish six targets and release on every push to main
+.github/workflows/ci.yml       build, test and format check on every push and pull request
+.github/workflows/release.yml  test and publish six targets and release on every push to main
 .github/dependabot.yml         weekly updates for actions and packages
 src/TermRacer.Core             simulation: track, physics, lap rules, autopilot and training, recording, game flow
 src/TermRacer.Rendering        rasterizer, cell buffers, frame diff, scene and HUD
@@ -538,7 +590,7 @@ Only `TermRacer.Tui` references Terminal.Gui. See `docs/architecture.md` for how
 
 ## Releases
 
-`release.yml` runs on every push to `main`. It reuses `ci.yml` to build and test on all three operating systems, publishes self-contained single-file builds for `linux-x64`, `linux-arm64`, `osx-x64`, `osx-arm64`, `win-x64` and `win-arm64` (macOS builds are ad-hoc signed), and creates a full release tagged `v1.0.<run number>` with generated notes and checksums. A release is marked latest only if its commit is still the tip of `main`, so a slow run never takes that from a newer one. Change the `VERSION` line in `release.yml` to move to a new major or minor version. Local builds report `0.0.0-dev`.
+`release.yml` runs on every push to `main`. For each of `linux-x64`, `linux-arm64`, `osx-x64`, `osx-arm64`, `win-x64` and `win-arm64` a separate job runs the tests and publishes a self-contained single-file build (macOS builds are ad-hoc signed). A job that fails takes only its own target out: the release goes ahead with the rest as a full release tagged `v1.0.<run number>`, with generated notes, checksums and a list of the missing targets. Re-running the failed jobs adds them. The workflow fails only when nothing could be built. `ci.yml` runs next to it and does turn red when any system fails. A release is marked latest only if its commit is still the tip of `main`, so a slow run never takes that from a newer one. Change the `VERSION` line in `release.yml` to move to a new major or minor version. Local builds report `0.0.0-dev`.
 
 ![a screenshot of the actual game play](docs/llm/vendor/play.png)
 
@@ -568,10 +620,10 @@ MODIFIED: 2026-10-01 23:41:58 (UTC)
 
 ================================================================================
 FILE:     docs/architecture.md
-SIZE:     11.29 KB (11560 bytes)
-LINES:    49
-SHA256:   b93a3c34d92efaa3a2d100ac309ac5cd5e3eb64bc3385ad29d0e52b6c9ecab60
-MODIFIED: 2026-10-01 23:43:56 (UTC)
+SIZE:     13.50 KB (13824 bytes)
+LINES:    50
+SHA256:   0d350809ebaeab62ee8a7cdf1186cbad84d7ea4a71d602be715f09b213986b70
+MODIFIED: 2026-12-24 13:47:33 (UTC)
 ================================================================================
 
 # Architecture
@@ -580,57 +632,58 @@ Four projects. `Core` depends on nothing, `Rendering` and `Storage` depend on `C
 
 ## Core
 
-- **Track.** `TrackDefinition` describes a closed loop as straights and constant-radius arcs. `Track.Build` walks the sections, checks closure, and resamples the centreline every 2 m, storing tangents, right-hand normals and signed curvature (positive turns right; world y points down). Asphalt is 14 m wide, and walls sit 16 m from the centreline. The tests check that the tightest radius is wider than the runoff and that separate parts of the loop never share runoff. `Track.Id` is the name plus a hash of the definition, so records and training from a different layout are never mixed with the current one. `Project(position, hint)` searches 48 segments either side of the previous projection and falls back to the full search when the car is not near them; because separate parts of the loop never share runoff, it returns exactly what the full search would.
+- **Track.** `TrackDefinition` describes a closed loop as a list of `TrackSection`, a union of `Straight` and `Arc`. `Track.Build` walks the sections, checks closure, and resamples the centreline every 2 m, storing tangents, right-hand normals and signed curvature (positive turns right; world y points down). Asphalt is 14 m wide, and walls sit 16 m from the centreline. The tests check that the tightest radius is wider than the runoff and that separate parts of the loop never share runoff. `Track.Id` is the name plus a hash of the definition, so records and training from a different layout are never mixed with the current one. `Project(position, hint)` searches 48 segments either side of the previous projection and falls back to the full search when the car is not near them; because separate parts of the loop never share runoff, it returns exactly what the full search would.
 - **Physics.** `CarPhysics.Step` is a fixed-step (120 Hz) arcade model. It has a power-limited engine, aero drag and rolling resistance, brakes that turn into reverse at standstill, and steering that asks for a share of the largest yaw rate the tyres allow at the current speed. Lateral acceleration therefore never exceeds grip. Grass lowers grip and power and adds drag. `Walls` clamps the car to the corridor and reflects outward velocity.
 - **Race rules.** `LapTracker` uses 12 gates across the corridor. Gate 0 is the start/finish line. The clock starts on the first forward crossing of gate 0. A lap counts only when gates 1 to 11 are crossed forward in order and the line is crossed again. Crossing times are interpolated inside the simulation step. Single-lap mode finishes on the first completed lap; Zen mode keeps counting.
 - **Autopilot.** `RacingLine` relaxes lateral offsets towards minimum curvature within the track (coarse pass, then full resolution). `SpeedProfile` takes corner speeds from curvature and grip, scaled by a grip factor per point, then runs a backward pass so every corner can be reached under braking. `Autopilot` combines pure-pursuit steering with a speed controller, eases off on grass or when pointing away from the line, and reverses out when stuck. It also lifts: on tarmac near the edge, when the car is more than 1.2 m wide of its line (projected 0.3 s ahead) it cuts the throttle and brakes. At the default profile this never triggers.
-- **Training.** `CornerMap` groups the line points whose speed is grip-limited into corners (short gaps merged) and gives each corner a 40 m run-off after its exit. `AutopilotTrainer` keeps a `CornerFactor` per corner: the highest factor driven cleanly (safe), the lowest that went wrong (limit) and the next one to try (trial). After a lap driven entirely by the autopilot, every point where it lifted, touched grass or touched a wall blames the corners whose zone or run-off covers it. Blamed corners lower their limit to the trial, the others promote the trial to safe; the next trial is safe plus 0.04 while no limit is known, then the midpoint, until the gap is under 0.01. A corner that goes wrong at its safe factor steps safe back by 0.03. Races drive the trial profile, the menu demo drives the safe one. An untrained trainer produces exactly the default profile.
+- **Training.** `CornerMap` groups the line points whose speed is grip-limited into corners (short gaps merged) and gives each corner a 40 m run-off after its exit. `AutopilotTrainer` keeps a `CornerFactor` per corner: the highest factor driven cleanly (safe), the lowest that went wrong (limit) and the next one to try (trial). After a lap driven entirely by the autopilot, every point where it lifted, touched grass or touched a wall blames the corners whose zone or run-off covers it. Blamed corners lower their limit to the trial, the others promote the trial to safe; the next trial is safe plus 0.04 while no limit is known, then the midpoint, until the gap is under 0.01. A corner that goes wrong at its safe factor steps safe back by 0.03. Saved training is used only when it matches the track's corners and no limit is below its safe or trial factor. Races drive the trial profile, the menu demo drives the safe one. An untrained trainer produces exactly the default profile.
 - **Recording.** `RaceSession` keeps an odometer along the centreline and, for race sessions, feeds every step into `LapRecorder`. On each completed lap the recorder resamples the steps to 30 samples per second from the interpolated line crossing, so sample 0 sits on the line at distance 0, and returns a `CompletedLap` with the `Replay`, the driver (manual, autopilot or mixed), wall hits, time on grass and the points where faults happened. The demo session does not record.
-- **Ghost.** `Replay.At` interpolates position, heading and speed; `Replay.TimeAt` inverts lap distance through a running maximum. A session holds a standing-start ghost for lap 1 and a flying ghost for later laps; `GhostCar` is the ghost at the current lap time and `GhostGap` is the current lap time minus the ghost's time at the same lap distance.
-- **Records.** `LapRecord` is one row of the lap log. `LapHistory` keeps the current track's laps, answers best-lap questions per start type and driver, and chooses which replays to keep: the 20 most recent plus the 5 fastest overall and the 5 fastest manual laps for each start type. `IRecordStore` is the port to storage; `MemoryRecordStore` backs tests and the parameterless `Game`.
+- **Ghost.** `GhostChoice` picks the fastest lap, the fastest manual lap, or none; the manual one is skipped when it is missing or is the fastest anyway. `Replay.At` interpolates position, heading and speed; `Replay.TimeAt` inverts lap distance through a running maximum. A session holds a standing-start ghost for lap 1 and a flying ghost for later laps; `GhostCar` is the ghost at the current lap time and `GhostGap` is the current lap time minus the ghost's time at the same lap distance.
+- **Records.** `LapRecord` is one row of the lap log. `LapHistory` keeps the current track's laps, answers best-lap questions per start type and driver, and chooses which replays to keep: the 20 most recent plus the 5 fastest overall and the 5 fastest manual laps for each start type, so both ghosts always have a file. `IRecordStore` is the port to storage; `MemoryRecordStore` backs tests and the parameterless `Game`.
 - **Input.** `DriverControls` turns key events into pedal and steering input. It starts in repeat-driven mode: throttle latches, while brake and steering hold for 0.55 s after a press and 0.16 s after each repeat. After the first key release event it switches to exact press and release tracking.
-- **Flow.** `Game` owns the screens (menu, race, results, replay list, replay viewer), the menu's autopilot demo lap, pausing, debounce for Tab, G, Enter and pause, and a `FixedStepClock` that turns wall time into simulation steps (clamped after stalls). After each simulation advance it collects completed laps: saves the replay, appends the lap, prunes old replays, refreshes the ghosts and, for autopilot laps, trains and saves the trainer. `ReplayPlayer` plays a replay at 0.25× to 4× with seeking and pausing.
+- **Flow.** `Game` owns the screens (menu, race, results, replay list, replay viewer), the menu's autopilot demo lap, pausing, restarts, one debounce for every key that is not a direction or Backspace, and a `FixedStepClock` that turns wall time into simulation steps (clamped after stalls). After each simulation advance it collects completed laps: saves the replay, appends the lap, prunes old replays, refreshes the ghosts and, for autopilot laps, trains and saves the trainer. `ReplayPlayer` plays a replay at 0.25× to 4× with seeking and pausing. `Paused` belongs to the player, `Suspended` to the shell, which sets it while the window is too small; losing the window also pauses a race that is driven by hand. `Animating` tells the shell whether anything on the screen can change without a key press. `Notice` explains a replay that could not be read.
 
 ## Rendering
 
 - **Rasterizing.** `PixelCanvas` fills polygons with a scanline pass that samples pixel centres. Shared edges are evaluated in a canonical order, so neighbouring quads tile without gaps. Polygons can be filled, shaded or blended towards a colour. Each canvas row pair becomes one terminal cell: `▀` with the top pixel as foreground and the bottom as background, or a space when both match. That gives roughly square pixels at twice the vertical resolution.
-- **Track geometry.** `TrackGeometry` precomputes world-space quads for runoff stripes, barriers, asphalt, curbs (where the radius is under 160 m) and the chequered line. `WorldPainter` culls them against the camera and draws the track, the car (body, nose, cabin, shadow), the ghost (the same shapes blended at 30 to 50 % into the scene, no shadow) and the minimap with car and ghost markers.
+- **Track geometry.** `TrackGeometry` precomputes world-space quads for runoff stripes, barriers, asphalt, edge lines, curbs (where the radius is under 160 m) and the chequered line. `WorldPainter` culls them against the camera and draws the track, the car (body, nose, cabin, shadow, tail lights), the ghost (the same shapes blended at 30 to 50 % into the scene, no shadow) and the minimap with car and ghost markers. `PaintGuide` draws the racing line ahead as dashes at fixed points, coloured by the car's speed minus `Game.Pace`, the default speed profile, which does not change with training.
 - **Camera.** `ChaseCamera` follows any subject (a race or a replay viewer), leads the car along its velocity, eases towards that target in subject time, and snaps to the pixel grid so static scenery does not shimmer.
-- **Scene.** `SceneRenderer` builds the whole frame into a `CellBuffer`: menu with a live track preview, records per mode, autopilot progress and the data folder; race with HUD bars, ghost gap and banners; results panel with pixel-font digits and the comparison with the record; replay list; replay viewer; or the too-small prompt. Rendering is deterministic for a given state.
+- **Scene.** `SceneRenderer` builds the whole frame into a `CellBuffer`: menu with a live track preview, records per mode, autopilot progress and the data folder; race with HUD bars, ghost gap, banners and the pause panel; results panel with pixel-font digits, the comparison with the record and your own best, and wall hits and time off the track; replay list; replay viewer with a timeline coloured by driver and surface; or the too-small prompt. In the menu preview the demo car is scaled up to stay at least two pixels wide. Rendering is deterministic for a given state.
 - **Diffing.** `FrameDiff` compares the new buffer with the previous frame and returns runs of changed cells.
 
 ## Storage
 
 - **Data folder.** `DataDirectory.Resolve` picks `TERMRACER_DATA_DIR`, then a `termracer-data` folder next to the executable, then `$XDG_DATA_HOME/termracer` (absolute paths only, as the XDG spec requires), then `%LOCALAPPDATA%\TermRacer` on Windows or `~/.local/share/termracer` elsewhere. All inputs are passed in, so the rules are unit-tested on every platform.
-- **Files.** `FileRecordStore` implements `IRecordStore` over `laps.tsv`, `replays/*.tsv.gz` and `autopilot.tsv` (see `docs/data-files.md`). Laps are appended one row at a time; replays and training are written to a temporary file and moved into place. A lap log with an older column layout or unreadable rows is rewritten in the current layout on load, keeping unreadable rows as comments. Replay names are restricted to letters, digits, `-` and `_`. File system errors never escape: the store remembers the first problem, the game keeps running and the menu shows that nothing is being saved.
+- **Files.** `FileRecordStore` implements `IRecordStore` over `laps.tsv`, `replays/*.tsv.gz` and `autopilot.tsv` (see `docs/data-files.md`). Laps are appended one row at a time; replays and training are written to a temporary file and moved into place, and a failed write removes its temporary file. A lap log with an older column layout or unreadable rows is rewritten in the current layout on load, keeping unreadable rows as comments. Replay names are restricted to letters, digits, `-` and `_`. File system errors never escape: the store remembers the first problem, the game keeps running and the menu shows what went wrong.
 
 ## Terminal shell
 
-`Program` resolves the data folder, opens the store, prints the version for `--version`, and runs `GameView`. `GameView` is a Terminal.Gui 2.5 `Runnable`. The app is created with the ANSI driver and 16-colour forcing turned off, and the main loop is raised to 60 iterations per second. The shell runs with invariant globalization, so release builds need no ICU.
+`Program` resolves the data folder, opens the store, handles `--help`, `--version` and unknown options (exit code 2), and runs `GameView`. `GameView` is a Terminal.Gui 2.6 `Runnable`. The app is created with the ANSI driver and 16-colour forcing turned off, and the main loop is raised to 60 iterations per second. The shell runs with invariant globalization, so release builds need no ICU.
 
-- **Tick.** A 15 ms timeout feeds elapsed wall time to `Game`, pauses the game while the view is under 120 × 40, and requests a redraw.
+- **Tick.** A 15 ms timeout feeds elapsed wall time to `Game`, suspends the game while the view is under 120 × 40, and requests a redraw while something is moving or after a key press or resize. A paused race, the results and the replay list cost no drawing and write nothing to the terminal.
 - **Drawing.** `OnClearingViewport` is overridden so Terminal.Gui never clears the view. `OnDrawingContent` renders into the back buffer, diffs it against the front buffer, and writes only the changed runs with `Move`, `SetAttribute` and `AddRune`, then swaps the buffers. A full redraw happens only on the first frame, on a resize (`ScreenChanged`), or when the driver clears its contents (`ClearedContents`).
-- **Input.** `KeyMap` maps arrows, WASD, Tab, G, Backspace, Enter, Space and Esc to `GameKey`. Key-down events are sent to `Game.Press` (repeats of the toggles and Backspace are dropped), and key-up events (kitty protocol only) to `Game.Release`. Esc requests stop immediately.
+- **Input.** `KeyMap` maps arrows, WASD, Tab, P, R, G, L, V, Backspace, Enter, Space and Esc to `GameKey`. Key-down events are sent to `Game.Press` (repeats of anything but the directions are dropped), and key-up events (kitty protocol only) to `Game.Release`. Esc requests stop immediately.
 
 ## Continuous integration and releases
 
-- **CI.** `ci.yml` runs on pull requests, on pushes to branches other than `main`, and when called by the release workflow. On Ubuntu, Windows and macOS it restores, builds in Release and runs `dotnet test`; on Ubuntu it also checks whitespace formatting. Pull request runs cancel superseded runs of the same branch.
-- **Release.** `release.yml` runs on every push to `main` (and on demand). It calls `ci.yml`, publishes each runtime identifier on a matching runner as a self-contained, compressed single file with `-p:Version=1.0.<run number>`, ad-hoc signs the macOS binaries, packs `.tar.gz` (or `.zip` for Windows) archives with the README, and finally creates the `v1.0.<run number>` release with all archives, `SHA256SUMS.txt`, the head commit message and generated notes. It is a full release, never a pre-release, and it is marked latest only when its commit is still the tip of `main`. Re-running a finished release uploads the assets again instead of failing.
+- **SDK.** The projects target `net11.0` and C# 15. `global.json` asks for SDK 11.0.100 with `latestFeature`, so a distribution's 11.0.100 is enough locally, while `setup-dotnet` reads the same file and installs the newest 11.0 SDK. That matters for releases: a self-contained build carries the runtime that comes with its SDK, and 11.0.1 fixes security problems in 11.0.0.
+- **CI.** `ci.yml` runs on pull requests and on every branch push, `main` included, and fails when any system fails. On Ubuntu, Windows and macOS it restores, builds in Release and runs `dotnet test`; on Ubuntu it also checks whitespace formatting. Pull request runs cancel superseded runs of the same branch.
+- **Release.** `release.yml` runs on every push to `main` (and on demand). Each runtime identifier has its own job on a matching runner, which runs the tests and then publishes a self-contained, compressed single file with `-p:Version=1.0.<run number>`, ad-hoc signs the macOS binaries, and packs a `.tar.gz` (or `.zip` for Windows) archive with the README. The jobs do not stop each other and do not fail the run (`fail-fast: false`, `continue-on-error: true`), and none can take longer than 20 minutes. A target therefore ships only when the tests passed on its own runner. The last job creates the `v1.0.<run number>` release from the archives that exist, with `SHA256SUMS.txt`, the head commit message, the missing targets if any, and generated notes; it fails only when there is no archive at all. It is a full release, never a pre-release, and it is marked latest only when its commit is still the tip of `main`. Re-running failed jobs adds their archives to the existing release and rewrites the checksums and notes.
 - **Updates.** Dependabot proposes action and NuGet updates weekly.
 
 ## Tests
 
-- **Core tests** cover vector maths, segment intersection, track building and its invariants, the track id, the hinted projection, physics limits, walls, lap rules (interpolated start, backward crossings, skipped checkpoints, Zen counting), control latching, the fixed-step clock, the racing line and speed profile, autopilot laps (clean laps, single-lap finish, recovery from facing backwards on grass), recording and resampling, ghost playback and gaps, the replay player, lap history and pruning, corner mapping, the training rule, training restore, a learning run that must get faster without leaving the road, and game flow (recording, ghosts, replays, Backspace, mixed laps).
-- **Rendering tests** cover polygon coverage, tiling and blending, half-block composition, frame diffs, cameras, time and gap formatting, and full-scene rendering on every screen, including records, the replay list and viewer, and the ghost.
-- **Storage tests** cover the data folder rules, the lap log format (round trip, columns by name, unreadable rows, impossible times), the replay and training formats, and the file store in a temporary folder (append, rewrite of old logs, replays, unsafe names, corrupt files, restart, unusable folders).
+- **Core tests** cover vector maths, segment intersection, track building and its invariants, the track id, the hinted projection, physics limits, walls, lap rules (interpolated start, backward crossings, skipped checkpoints, Zen counting), control latching, the fixed-step clock, the racing line and speed profile, autopilot laps (clean laps, single-lap finish, recovery from facing backwards on grass), recording and resampling, ghost playback and gaps, the replay player, lap history and pruning, the exact track id that saved data depends on, corner mapping, the training rule, training restore, a learning run that must get faster without leaving the road, and game flow (recording, ghosts and their choice, pausing, suspending, restarts, results, replays, unreadable replays, Backspace, mixed laps).
+- **Rendering tests** cover polygon coverage, tiling and blending, half-block composition, frame diffs, cameras, time and gap formatting, tail lights, edge lines, the racing-line colours, the replay timeline, the top bar at every width, and full-scene rendering on every screen, including a lap driven with key presses only.
+- **Storage tests** cover the data folder rules, the lap log format (round trip, columns by name, unreadable rows, impossible times), the replay and training formats, and the file store in a temporary folder (append, rewrite of old logs, replays, unsafe names, corrupt and truncated files, failed writes, restart, unusable folders).
 
 
 ================================================================================
 FILE:     docs/data-files.md
-SIZE:     3.11 KB (3184 bytes)
+SIZE:     3.26 KB (3335 bytes)
 LINES:    63
-SHA256:   32c7b243fcc0ef8a34eddcf6c6f2db02615f1ea335861953988c8ec3e8cadb24
-MODIFIED: 2026-10-01 23:43:56 (UTC)
+SHA256:   f7090fa8a1c1e1850afbaf76c532086fd3a355084f1bb4dedf18424a92a5a011
+MODIFIED: 2026-12-24 13:47:33 (UTC)
 ================================================================================
 
 # Data files
@@ -659,7 +712,7 @@ recorded_utc	track	mode	lap	driver	seconds	wall_hits	off_track_seconds	replay
 | `off_track_seconds` | Time spent on the grass |
 | `replay` | Replay name in `replays/`, or `-` when none was saved |
 
-Columns are read by name, so they may be reordered or extended. When the header differs from the current one, or rows cannot be read, the file is rewritten in the current layout on the next start and unreadable rows are kept as `# unreadable:` comments.
+Columns are read by name, so they may be reordered or extended. When the header differs from the current one, or rows cannot be read, the file is rewritten in the current layout on the next start and unreadable rows are kept as `# unreadable:` comments. A missing, unreadable or negative `wall_hits` or `off_track_seconds` counts as 0 and does not cost the lap.
 
 ## replays/*.tsv.gz
 
@@ -695,7 +748,7 @@ corner	start	length	safe	limit	trial
 0	189	20	1.19	1.195	1.19
 ```
 
-`start` and `length` locate the corner in centreline points (2 m apart). Factors scale the grip the speed profile plans with; `limit` is `inf` until something went wrong. If the corners no longer match the track, or the file is damaged, training starts again from scratch. Delete the file to retrain.
+`start` and `length` locate the corner in centreline points (2 m apart). Factors scale the grip the speed profile plans with; `limit` is `inf` until something went wrong. If the corners no longer match the track, a limit is below its safe or trial factor, or the file is damaged, training starts again from scratch. Delete the file to retrain.
 
 
 ================================================================================
@@ -824,10 +877,10 @@ Claude is AI and can make mistakes. Please double-check responses.
 
 ================================================================================
 FILE:     docs/llm/vendor/claude/2.md
-SIZE:     1.00 KB (1027 bytes)
-LINES:    22
-SHA256:   3ab44770293b58a028256bb572d5f7cedd23aa6524bb8c1a20132769a75ef907
-MODIFIED: 2026-12-24 13:10:45 (UTC)
+SIZE:     7.15 KB (7320 bytes)
+LINES:    202
+SHA256:   cd482caf4334a7b7872d5b151d9596013e037a84de517edaa0bcd10778fc96af
+MODIFIED: 2026-12-24 13:51:15 (UTC)
 ================================================================================
 
 12
@@ -852,6 +905,186 @@ if there are a lot of files that need to change
     No bespoke sed/patch scripts — full files only for anything that changes
     Docs updated alongside code changes
     Low verbosity, no code comments
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+I'll read the project notes and the full dump first, then check Gemini's claims against the actual code before I change anything.
+
+Ubuntu 26.10 ships a real .NET 11 SDK (11.0.101), so I may be able to compile and test on .NET 11 for real. I'll set that up in an isolated root and keep reading.
+
+Now the tests. The isolated .NET 11 root can build in the background while I read them.
+
+I've now read all of the code. Before I judge Gemini's claims, I want a real toolchain running. Checking the .NET 11 root:
+
+C# 15 and the .NET 11 details check out. Installing the SDK in the isolated root:
+
+Both sources are available, which beats stand-ins. First, a baseline: your current code retargeted to .NET 11, running your existing 160 tests against xunit's real assertion source.
+
+Nearly there. One more shared file, then I'll wire up the test projects:
+
+The real xunit 4.0.4 builds from source. Now I'll retarget the repo to .NET 11 and run your unmodified tests as the baseline:
+
+Only one stub (code syntax highlighting, which the game doesn't use) stands between me and the real Terminal.Gui:
+
+The real game now builds and runs against the real Terminal.Gui 2.6.0 on .NET 11. Now a pseudo-terminal harness so I can play it and look at the screens:
+
+That's your actual game, running end to end. Here are its current screens:
+
+C# 15 unions and collection arguments compile and work on the real SDK. Time to implement, starting with Core.
+
+Now the game flow itself: pause, restart, watch-from-results, ghost cycling, the racing-line guide and the replay notice.
+
+Now the rendering layer: edge lines, tail lights, the guide, the replay timeline, panels and the demo car fix.
+
+Builds clean against the real Terminal.Gui. For Windows consoles with old code pages I'll keep `--help` pure ASCII. Then on to how it looks and plays:
+
+The timeline and curved edge lines look right. One bug in the existing HUD shows here too: "Throttle" and "Brake" both light up because the autopilot trails 1–5 % brake. Fixing all of these:
+
+198 tests pass, up from 160. Passing on the first try makes me suspicious, though, so I'll break the code on purpose in several places and check that the new tests catch it:
+
+12 of 13 caught. The miss is a real gap: no test proves the guide turns red for a *fast* car and green for a slow one. Closing it:
+
+The runtime pack is already installed, so I can publish for real with the same flags the workflow uses:
+
+A 39 MB self-contained single file that runs with no .NET on the path. Quick smoke test of that exact binary, plus a performance check against the earlier build:
+
+Static screens now write nothing at all. But two things need checking: `exited False`, and whether the guide or simply the corner explains the 785 KB/s.
+
+Exits in 0.1 s everywhere, and the guide adds only about 10 %. But the `exited False` was real in that earlier sequence, so I won't wave it away. Reproducing it exactly:
+
+It was a race in my harness: it checked the instant the terminal closed, a hair before the process ended. One last confirmation with the single-file binary on the exact failing sequence:
+
+Clean exits every time. One leftover from my review: the results panel offers "V replay" even when the replay couldn't be saved. I'll fix that with a test, then bring the docs in line with the code.
+
+201 tests, all green. Now the docs:
+
+Docs match. Final verification from scratch: build the archive with changed files only, unpack it over a pristine copy of your commit, and rebuild, test, format-check and publish *that* tree.
+
+TermRacer now targets .NET 11, and I implemented the parts of Gemini's list that made sense. `TermRacer.tar.gz` has 38 changed and 7 new files, with nothing to delete:
+
+```
+tar -xzf TermRacer.tar.gz -C ~/src/dotnet
+```
+
+**Before you build:** run `dotnet --list-sdks`. Your log shows 10.0.116 in use, and this version needs 11.0.100 or later.
+
+## What changed
+- **.NET 11:** `global.json` asks for 11.0.100, so Fedora's SDK is enough and 11.0.101 is never required. CI installs the newest 11.0 SDK.
+- **Security warnings:** your Terminal.Gui 2.6.0 update caused the NU1903 warnings, which Gemini missed. System.Text.Json needs 11.0.1 to be safe. Moving to .NET 11 drops that package. Release builds should also bundle the patched runtime, because runtime 11.0.0 has the same flaw.
+- **Releases:** each platform tests and builds separately. If macOS fails, the rest still ship as a full release that names what's missing.
+- **New keys:** P pauses, R restarts, L shows a racing line coloured by braking, and V replays the lap you just finished. G now also offers your own best lap as the ghost.
+- **Visuals:** track edge lines, brake lights, a replay timeline and a fuller results panel.
+- **Menu bug:** the demo car was invisible at 120 × 40. It now shows.
+
+## Where Gemini was wrong
+- **Release workflow:** it put `continue-on-error` on the shared test job, but GitHub doesn't accept that keyword there. Its plan would also have released builds whose tests failed everywhere.
+- **Flush to disk:** its suggestion would crash the game at the end of every lap.
+- **"Critical" autopilot bug:** the spike is real, but it never happens where the autopilot reacts to it.
+- **Bad lap rows:** it would have thrown away a valid lap time over one bad secondary number.
+- **Speed-based zoom:** this would redraw the whole screen every frame.
+
+I also left out skid marks, scenery, a terminal bell, deleting replays and an autopilot reset.
+
+## What I tested
+- **Passed:** all 201 tests (up from 160) pass on SDK 11.0.101, using xunit 4.0.4 built from source. I also played the game against Terminal.Gui 2.6.0 built from source, and ran a self-contained single-file build on Linux.
+- **Not tested:** `dotnet test` itself (nuget.org is blocked here), SDK 11.0.100, macOS, Windows, and the workflows on GitHub. I only ran the release script locally with simulated failures.
+
+## Worth knowing
+- CI now runs on `main` too, so a macOS failure shows red there while the release still goes out.
+- .NET 11 won't run on very old x64 CPUs; the README says so.
+- The repo has no LICENSE file, so by default others have no clear right to reuse the code. Which license to use is your call.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+06
+52
 
 
 ================================================================================
@@ -2022,20 +2255,37 @@ log "$CYAN" "Total source size: ${TOTAL_MB} MB across ${FILE_COUNT} files"
 
 ================================================================================
 FILE:     global.json
-SIZE:     0.14 KB (141 bytes)
-LINES:    9
-SHA256:   e76756643391c913ede73df24c7bdc3aba3f7936bf61c79d568c01f4be4ff3c1
-MODIFIED: 2026-10-01 22:56:24 (UTC)
+SIZE:     0.17 KB (171 bytes)
+LINES:    10
+SHA256:   1e867200042ac9af56df44daf3c59b3e3fe6df9061ad988f3c09b3b6ca7eef92
+MODIFIED: 2026-12-24 13:47:33 (UTC)
 ================================================================================
 
 {
   "sdk": {
-    "version": "10.0.100",
-    "rollForward": "latestFeature"
+    "version": "11.0.100",
+    "rollForward": "latestFeature",
+    "allowPrerelease": false
   },
   "test": {
     "runner": "Microsoft.Testing.Platform"
   }
+}
+
+
+================================================================================
+FILE:     src/TermRacer.Core/Arc.cs
+SIZE:     0.16 KB (159 bytes)
+LINES:    6
+SHA256:   28bae83af9335c07cc6c78e4179748c4180e6ebd26dd0a8668f13df3e3f1df05
+MODIFIED: 2026-12-24 13:47:33 (UTC)
+================================================================================
+
+namespace TermRacer.Core;
+
+public sealed record Arc(double Radius, double Degrees)
+{
+    public double Length => Radius * Math.Abs(Degrees) * Math.PI / 180;
 }
 
 
@@ -2160,10 +2410,10 @@ public sealed record AutopilotModel(string TrackId, int Laps, IReadOnlyList<Corn
 
 ================================================================================
 FILE:     src/TermRacer.Core/AutopilotTrainer.cs
-SIZE:     3.22 KB (3297 bytes)
+SIZE:     3.25 KB (3323 bytes)
 LINES:    105
-SHA256:   ce54a9d2c77f4e5b9de7e79aad3c75c979f24847426043026f00f41c52acbb72
-MODIFIED: 2026-10-01 23:25:20 (UTC)
+SHA256:   8216379472c85f2f762926c149213548d092336ce4450d57973d45e1acbef8dc
+MODIFIED: 2026-12-24 13:47:33 (UTC)
 ================================================================================
 
 namespace TermRacer.Core;
@@ -2267,7 +2517,7 @@ public sealed class AutopilotTrainer
         saved.TrackId == line.Track.Id
         && saved.Corners.SequenceEqual(Map.Corners)
         && saved.Factors.Count == Map.Count
-        && saved.Factors.All(factor => Usable(factor.Safe) && Usable(factor.Trial) && factor.Limit >= MinFactor);
+        && saved.Factors.All(factor => Usable(factor.Safe) && Usable(factor.Trial) && factor.Limit >= Math.Max(factor.Safe, factor.Trial));
 
     private static bool Usable(double value) => value is >= MinFactor and <= MaxFactor;
 }
@@ -2423,10 +2673,10 @@ public readonly record struct CarState(Vec2 Position, double Heading, Vec2 Veloc
 
 ================================================================================
 FILE:     src/TermRacer.Core/Circuits.cs
-SIZE:     0.85 KB (867 bytes)
+SIZE:     0.70 KB (714 bytes)
 LINES:    28
-SHA256:   8e1133f6aae25345ea658faea62c7fc36694dee7526ea6d13c9933901a491d27
-MODIFIED: 2026-10-01 22:56:24 (UTC)
+SHA256:   b00a49adab4098e034b97f5dad311b36ca4ccdd468ba959f7ae7da861cb1b1f7
+MODIFIED: 2026-12-24 13:47:33 (UTC)
 ================================================================================
 
 namespace TermRacer.Core;
@@ -2438,23 +2688,23 @@ public static class Circuits
         Vec2.Zero,
         0,
         [
-            TrackSection.Straight(233.777),
-            TrackSection.Arc(70, 90),
-            TrackSection.Straight(36.125),
-            TrackSection.Arc(55, -50),
-            TrackSection.Arc(42, 95),
-            TrackSection.Straight(70),
-            TrackSection.Arc(32, 45),
-            TrackSection.Straight(320),
-            TrackSection.Arc(27, 180),
-            TrackSection.Straight(110),
-            TrackSection.Arc(38, -90),
-            TrackSection.Straight(35),
-            TrackSection.Arc(34, -90),
-            TrackSection.Straight(170),
-            TrackSection.Arc(48, 90),
-            TrackSection.Arc(60, 90),
-            TrackSection.Straight(110),
+            new Straight(233.777),
+            new Arc(70, 90),
+            new Straight(36.125),
+            new Arc(55, -50),
+            new Arc(42, 95),
+            new Straight(70),
+            new Arc(32, 45),
+            new Straight(320),
+            new Arc(27, 180),
+            new Straight(110),
+            new Arc(38, -90),
+            new Straight(35),
+            new Arc(34, -90),
+            new Straight(170),
+            new Arc(48, 90),
+            new Arc(60, 90),
+            new Straight(110),
         ]);
 }
 
@@ -2811,10 +3061,10 @@ public sealed class FixedStepClock(double step, double maxElapsed = 0.25)
 
 ================================================================================
 FILE:     src/TermRacer.Core/Game.cs
-SIZE:     11.57 KB (11846 bytes)
-LINES:    417
-SHA256:   b48b18b203b99a7244b70d6b5e0280e51526f6973eb7ac92af13bab130fe50f8
-MODIFIED: 2026-10-01 23:26:25 (UTC)
+SIZE:     14.84 KB (15197 bytes)
+LINES:    518
+SHA256:   d33bf1a29078350659e7a549cd4de4ca383850a98805c90cd662b2e884632dc1
+MODIFIED: 2026-12-24 13:47:33 (UTC)
 ================================================================================
 
 using System.Globalization;
@@ -2828,10 +3078,8 @@ public sealed class Game
     private readonly FixedStepClock clock = new(RaceSession.Step);
     private readonly IRecordStore store;
     private readonly TimeProvider time;
-    private readonly Dictionary<string, Replay> replays = new(StringComparer.Ordinal);
-    private double lastToggle = double.NegativeInfinity;
-    private double lastGhostToggle = double.NegativeInfinity;
-    private double lastPause = double.NegativeInfinity;
+    private readonly Dictionary<string, Replay> replays = [with(StringComparer.Ordinal)];
+    private readonly Dictionary<GameKey, double> pressedAt = [];
     private double screenSince = double.NegativeInfinity;
 
     public Game()
@@ -2854,6 +3102,7 @@ public sealed class Game
         Track = track;
         Line = line;
         Spec = spec;
+        Pace = new SpeedProfile(line, spec);
         this.store = store ?? new MemoryRecordStore();
         this.time = time ?? TimeProvider.System;
         History = new LapHistory(track.Id, this.store.LoadLaps(), this.store.ListReplays());
@@ -2867,6 +3116,8 @@ public sealed class Game
 
     public CarSpec Spec { get; }
 
+    public SpeedProfile Pace { get; }
+
     public RaceSession Demo { get; }
 
     public RaceSession? Race { get; private set; }
@@ -2879,11 +3130,39 @@ public sealed class Game
 
     public bool ExitRequested { get; private set; }
 
-    public bool Paused { get; set; }
+    public bool Suspended
+    {
+        get;
+        set
+        {
+            if (value && !field && Screen == GameScreen.Race && Race is { AutopilotEngaged: false } race)
+            {
+                Pause(race);
+            }
+
+            field = value;
+        }
+    }
+
+    public bool Paused { get; private set; }
+
+    public bool Animating => !Suspended && Screen switch
+    {
+        GameScreen.Menu => true,
+        GameScreen.Race => !Paused,
+        GameScreen.Replay => Viewer is { Paused: false, AtEnd: false },
+        _ => false,
+    };
 
     public double Clock { get; private set; }
 
-    public bool GhostVisible { get; private set; } = true;
+    public GhostChoice GhostChoice { get; private set; }
+
+    public bool GhostVisible => GhostChoice != GhostChoice.Off;
+
+    public bool GuideVisible { get; private set; }
+
+    public string? Notice { get; private set; }
 
     public LapHistory History { get; }
 
@@ -2897,6 +3176,8 @@ public sealed class Game
 
     public LapRecord? PreviousBest { get; private set; }
 
+    public LapRecord? PreviousOwnBest { get; private set; }
+
     public IReadOnlyList<LapRecord> ReplayList { get; private set; } = [];
 
     public int ReplayChoice { get; private set; }
@@ -2907,6 +3188,8 @@ public sealed class Game
 
     public bool LastLapWasRecord => LastRecord is { } last && (PreviousBest is null || last.Seconds < PreviousBest.Seconds);
 
+    private bool Settled => Clock - screenSince >= KeyGuard;
+
     public void Press(GameKey key)
     {
         if (key == GameKey.Exit)
@@ -2915,28 +3198,28 @@ public sealed class Game
             return;
         }
 
-        if (Paused)
+        if (Suspended || (!Repeats(key) && !Fresh(key)))
         {
             return;
         }
 
+        Notice = null;
         switch (Screen)
         {
             case GameScreen.Menu:
                 PressMenu(key);
                 break;
-            case GameScreen.Race:
-                PressRace(key);
+            case GameScreen.Race when Race is { } race:
+                PressRace(race, key);
                 break;
-            case GameScreen.Results when key is GameKey.Confirm or GameKey.Back && Clock - screenSince >= KeyGuard:
-                Race = null;
-                SetScreen(GameScreen.Menu);
+            case GameScreen.Results when Race is { } race && Settled:
+                PressResults(race, key);
                 break;
             case GameScreen.Replays:
                 PressReplays(key);
                 break;
-            case GameScreen.Replay:
-                PressReplay(key);
+            case GameScreen.Replay when Viewer is { } viewer:
+                PressReplay(viewer, key);
                 break;
         }
     }
@@ -2951,13 +3234,18 @@ public sealed class Game
 
     public void Advance(double elapsedSeconds)
     {
-        if (Paused || ExitRequested)
+        if (ExitRequested)
+        {
+            return;
+        }
+
+        Clock += Math.Max(0, elapsedSeconds);
+        if (Suspended || Paused)
         {
             clock.Reset();
             return;
         }
 
-        Clock += Math.Max(0, elapsedSeconds);
         var steps = clock.Advance(elapsedSeconds);
         switch (Screen)
         {
@@ -2982,9 +3270,9 @@ public sealed class Game
         }
     }
 
-    public Replay? GhostFor(bool standing)
+    public Replay? GhostFor(bool standing, Driver? driver = null)
     {
-        foreach (var candidate in History.FastestWithReplay(standing))
+        foreach (var candidate in History.FastestWithReplay(standing, driver))
         {
             if (Load(candidate.Replay!) is { } replay)
             {
@@ -3005,10 +3293,10 @@ public sealed class Game
             case GameKey.Down or GameKey.Right:
                 MenuChoice = (MenuEntry)Math.Min((int)MenuEntry.Replays, (int)MenuChoice + 1);
                 break;
-            case GameKey.Confirm when Clock - screenSince >= KeyGuard:
+            case GameKey.Confirm when Settled:
                 if (MenuChoice == MenuEntry.Replays)
                 {
-                    OpenReplays();
+                    OpenReplays(0);
                 }
                 else
                 {
@@ -3019,36 +3307,58 @@ public sealed class Game
         }
     }
 
-    private void PressRace(GameKey key)
+    private void PressRace(RaceSession race, GameKey key)
     {
-        if (Race is null)
-        {
-            return;
-        }
-
         switch (key)
         {
-            case GameKey.ToggleAutopilot:
-                if (Clock - lastToggle >= KeyGuard)
+            case GameKey.Pause when !Paused:
+                Pause(race);
+                break;
+            case GameKey.Pause or GameKey.Confirm when Paused:
+                Paused = false;
+                break;
+            case GameKey.Restart:
+                Collect(race);
+                StartRace(race.Mode);
+                break;
+            case GameKey.Back:
+                Collect(race);
+                LeaveRace();
+                break;
+            case GameKey.ToggleGhost:
+                CycleGhost();
+                break;
+            case GameKey.ToggleGuide:
+                GuideVisible = !GuideVisible;
+                break;
+            case GameKey.ToggleAutopilot when !Paused:
+                race.ToggleAutopilot();
+                break;
+            default:
+                if (!Paused && ToControl(key) is { } control)
                 {
-                    lastToggle = Clock;
-                    Race.ToggleAutopilot();
+                    race.Press(control);
                 }
 
-                return;
-            case GameKey.ToggleGhost:
-                ToggleGhost();
-                return;
-            case GameKey.Back:
-                Collect(Race);
-                Race = null;
-                SetScreen(GameScreen.Menu);
-                return;
+                break;
         }
+    }
 
-        if (ToControl(key) is { } control)
+    private void PressResults(RaceSession race, GameKey key)
+    {
+        switch (key)
         {
-            Race.Press(control);
+            case GameKey.Confirm or GameKey.Back:
+                LeaveRace();
+                break;
+            case GameKey.Restart:
+                StartRace(race.Mode);
+                break;
+            case GameKey.Watch when LastRecord is { Replay: not null } record:
+                Race = null;
+                ReplayChoice = 0;
+                Watch(record);
+                break;
         }
     }
 
@@ -3062,7 +3372,7 @@ public sealed class Game
             case GameKey.Down or GameKey.Right:
                 ReplayChoice = Math.Min(Math.Max(0, ReplayList.Count - 1), ReplayChoice + 1);
                 break;
-            case GameKey.Confirm when Clock - screenSince >= KeyGuard && ReplayList.Count > 0:
+            case GameKey.Confirm when Settled && ReplayList.Count > 0:
                 Watch(ReplayList[ReplayChoice]);
                 break;
             case GameKey.Back:
@@ -3071,64 +3381,100 @@ public sealed class Game
         }
     }
 
-    private void PressReplay(GameKey key)
+    private void PressReplay(ReplayPlayer viewer, GameKey key)
     {
-        if (Viewer is null)
-        {
-            return;
-        }
-
         switch (key)
         {
             case GameKey.Left:
-                Viewer.Seek(-ReplayPlayer.SeekStep);
+                viewer.Seek(-ReplayPlayer.SeekStep);
                 break;
             case GameKey.Right:
-                Viewer.Seek(ReplayPlayer.SeekStep);
+                viewer.Seek(ReplayPlayer.SeekStep);
                 break;
             case GameKey.Up:
-                Viewer.Faster();
+                viewer.Faster();
                 break;
             case GameKey.Down:
-                Viewer.Slower();
+                viewer.Slower();
                 break;
-            case GameKey.Confirm when Clock - lastPause >= KeyGuard && Clock - screenSince >= KeyGuard:
-                lastPause = Clock;
-                Viewer.TogglePause();
+            case GameKey.Pause or GameKey.Confirm when Settled:
+                viewer.TogglePause();
+                break;
+            case GameKey.Restart:
+                viewer.Restart();
                 break;
             case GameKey.ToggleGhost:
-                ToggleGhost();
+                CycleGhost();
                 break;
             case GameKey.Back:
                 Viewer = null;
-                OpenReplays();
+                OpenReplays(ReplayChoice);
                 break;
         }
     }
 
-    private void ToggleGhost()
+    private bool Fresh(GameKey key)
     {
-        if (Clock - lastGhostToggle >= KeyGuard)
+        var fresh = !pressedAt.TryGetValue(key, out var last) || Clock - last >= KeyGuard;
+        pressedAt[key] = Clock;
+        return fresh;
+    }
+
+    private void Pause(RaceSession race)
+    {
+        Paused = true;
+        race.Controls.Clear();
+    }
+
+    private void CycleGhost()
+    {
+        GhostChoice = GhostChoice switch
         {
-            lastGhostToggle = Clock;
-            GhostVisible = !GhostVisible;
+            GhostChoice.Fastest when HasOwnGhost() => GhostChoice.Own,
+            GhostChoice.Off => GhostChoice.Fastest,
+            _ => GhostChoice.Off,
+        };
+        Race?.SetGhosts(ChosenGhost(true), ChosenGhost(false));
+        if (Viewer is { } viewer)
+        {
+            viewer.Ghost = GhostBeside(viewer.Record, viewer.Replay);
         }
     }
+
+    private bool HasOwnGhost() => Viewer is { } viewer
+        ? OwnGhost(viewer.Record.StandingStart) is { } own && own != viewer.Replay
+        : OwnGhost(true) is not null || OwnGhost(false) is not null;
+
+    private Replay? OwnGhost(bool standing) =>
+        GhostFor(standing, Driver.Manual) is { } own && own != GhostFor(standing) ? own : null;
+
+    private Replay? ChosenGhost(bool standing) =>
+        GhostChoice == GhostChoice.Own ? GhostFor(standing, Driver.Manual) : GhostFor(standing);
+
+    private Replay? GhostBeside(LapRecord record, Replay replay) =>
+        ChosenGhost(record.StandingStart) is { } ghost && ghost != replay ? ghost : null;
 
     private void StartRace(RaceMode mode)
     {
         Race = new RaceSession(Track, Line, Spec, mode, profile: Trainer.TrialProfile);
-        Race.SetGhosts(GhostFor(true), GhostFor(false));
+        Race.SetGhosts(ChosenGhost(true), ChosenGhost(false));
         LastRecord = null;
         PreviousBest = null;
+        PreviousOwnBest = null;
         clock.Reset();
         SetScreen(GameScreen.Race);
     }
 
-    private void OpenReplays()
+    private void LeaveRace()
+    {
+        Race = null;
+        SetScreen(GameScreen.Menu);
+    }
+
+    private void OpenReplays(int choice)
     {
         ReplayList = History.WithReplays();
-        ReplayChoice = Math.Clamp(ReplayChoice, 0, Math.Max(0, ReplayList.Count - 1));
+        ReplayChoice = Math.Clamp(choice, 0, Math.Max(0, ReplayList.Count - 1));
         SetScreen(GameScreen.Replays);
     }
 
@@ -3136,12 +3482,12 @@ public sealed class Game
     {
         if (Load(record.Replay!) is not { } replay)
         {
-            OpenReplays();
+            OpenReplays(ReplayChoice);
+            Notice = "That replay file could not be read, so it has been left out of the list.";
             return;
         }
 
-        var ghost = GhostFor(record.StandingStart);
-        Viewer = new ReplayPlayer(record, replay, ReferenceEquals(ghost, replay) ? null : ghost);
+        Viewer = new ReplayPlayer(record, replay, GhostBeside(record, replay));
         SetScreen(GameScreen.Replay);
     }
 
@@ -3173,6 +3519,7 @@ public sealed class Game
     private void Record(RaceSession race, CompletedLap lap)
     {
         var previous = History.Best(lap.StandingStart);
+        var previousOwn = History.Best(lap.StandingStart, Driver.Manual);
         var recordedAt = time.GetUtcNow();
         var name = ReplayName(recordedAt, lap);
         var record = new LapRecord(recordedAt, Track.Id, lap.Mode, lap.Number, lap.Driver, lap.Seconds, lap.WallHits, lap.OffTrackSeconds, name);
@@ -3193,7 +3540,7 @@ public sealed class Game
             replays.Remove(stale);
         }
 
-        race.SetGhosts(GhostFor(true), GhostFor(false));
+        race.SetGhosts(ChosenGhost(true), ChosenGhost(false));
         if (lap.Driver == Driver.Autopilot)
         {
             Trainer.Learn(lap.FaultPoints);
@@ -3204,6 +3551,7 @@ public sealed class Game
 
         LastRecord = record;
         PreviousBest = previous;
+        PreviousOwnBest = previousOwn;
     }
 
     private string ReplayName(DateTimeOffset recordedAt, CompletedLap lap)
@@ -3223,7 +3571,10 @@ public sealed class Game
     {
         Screen = screen;
         screenSince = Clock;
+        Paused = false;
     }
+
+    private static bool Repeats(GameKey key) => key is GameKey.Up or GameKey.Down or GameKey.Left or GameKey.Right or GameKey.Back;
 
     private static DriveControl? ToControl(GameKey key) => key switch
     {
@@ -3238,10 +3589,10 @@ public sealed class Game
 
 ================================================================================
 FILE:     src/TermRacer.Core/GameKey.cs
-SIZE:     0.16 KB (161 bytes)
-LINES:    14
-SHA256:   766e119949fbe463d660ce862812fdd733b2a7e542107ec24701fe32a546e765
-MODIFIED: 2026-10-01 23:25:20 (UTC)
+SIZE:     0.21 KB (213 bytes)
+LINES:    18
+SHA256:   b19069755463d1ccb987001a677208cf981deb0cfa6a51a28598c10092b9b44c
+MODIFIED: 2026-12-24 13:47:33 (UTC)
 ================================================================================
 
 namespace TermRacer.Core;
@@ -3255,6 +3606,10 @@ public enum GameKey
     Confirm,
     ToggleAutopilot,
     ToggleGhost,
+    ToggleGuide,
+    Pause,
+    Restart,
+    Watch,
     Back,
     Exit,
 }
@@ -3340,6 +3695,24 @@ public static class Geometry
 
 
 ================================================================================
+FILE:     src/TermRacer.Core/GhostChoice.cs
+SIZE:     0.08 KB (86 bytes)
+LINES:    8
+SHA256:   0bd47e04cd728ef91b9f4aba115a13cbc18091b320ab7bb1c1349804575d4ad1
+MODIFIED: 2026-12-24 13:47:33 (UTC)
+================================================================================
+
+namespace TermRacer.Core;
+
+public enum GhostChoice
+{
+    Fastest,
+    Own,
+    Off,
+}
+
+
+================================================================================
 FILE:     src/TermRacer.Core/IRecordStore.cs
 SIZE:     0.47 KB (477 bytes)
 LINES:    24
@@ -3394,10 +3767,10 @@ public enum LapEvent
 
 ================================================================================
 FILE:     src/TermRacer.Core/LapHistory.cs
-SIZE:     2.48 KB (2536 bytes)
-LINES:    70
-SHA256:   9d50122d007232dc4361651bc138886238ca14d559b8b7d87666f9530fd80c14
-MODIFIED: 2026-10-01 23:25:20 (UTC)
+SIZE:     2.52 KB (2577 bytes)
+LINES:    69
+SHA256:   dee85f138337f5c0846f8d40692c14401d2165ac3efc204a18b3c4d973e1b78f
+MODIFIED: 2026-12-24 13:47:33 (UTC)
 ================================================================================
 
 namespace TermRacer.Core;
@@ -3408,12 +3781,12 @@ public sealed class LapHistory
     public const int KeepFastest = 5;
 
     private readonly List<LapRecord> laps = [];
-    private readonly HashSet<string> replays = new(StringComparer.Ordinal);
+    private readonly HashSet<string> replays;
 
     public LapHistory(string trackId, IEnumerable<LapRecord> records, IEnumerable<string> availableReplays)
     {
         TrackId = trackId;
-        replays.UnionWith(availableReplays);
+        replays = [with(StringComparer.Ordinal), .. availableReplays];
         laps.AddRange(records.Where(record => record.TrackId == trackId).OrderBy(record => record.RecordedAt));
     }
 
@@ -3428,8 +3801,8 @@ public sealed class LapHistory
 
     public IReadOnlyList<LapRecord> WithReplays() => [.. laps.Where(HasReplay).Reverse()];
 
-    public IReadOnlyList<LapRecord> FastestWithReplay(bool standing) =>
-        [.. laps.Where(lap => lap.StandingStart == standing && HasReplay(lap)).OrderBy(lap => lap.Seconds)];
+    public IReadOnlyList<LapRecord> FastestWithReplay(bool standing, Driver? driver = null) =>
+        [.. laps.Where(lap => lap.StandingStart == standing && (driver is null || lap.Driver == driver) && HasReplay(lap)).OrderBy(lap => lap.Seconds)];
 
     public bool Contains(string replay) => laps.Any(lap => lap.Replay == replay);
 
@@ -3452,8 +3825,7 @@ public sealed class LapHistory
     public IReadOnlyList<string> Prune()
     {
         var saved = laps.Where(HasReplay).ToList();
-        var keep = new HashSet<string>(StringComparer.Ordinal);
-        keep.UnionWith(saved.TakeLast(KeepRecent).Select(lap => lap.Replay!));
+        HashSet<string> keep = [with(StringComparer.Ordinal), .. saved.TakeLast(KeepRecent).Select(lap => lap.Replay!)];
         foreach (var standing in new[] { true, false })
         {
             var start = saved.Where(lap => lap.StandingStart == standing).ToList();
@@ -3702,10 +4074,10 @@ public sealed class LapTracker(Track track, RaceMode mode)
 
 ================================================================================
 FILE:     src/TermRacer.Core/MemoryRecordStore.cs
-SIZE:     1.15 KB (1176 bytes)
+SIZE:     1.15 KB (1179 bytes)
 LINES:    45
-SHA256:   209c060026ebdac14289731aff9c2c64cd9547df119592ec08f64f0849d858fc
-MODIFIED: 2026-10-01 23:25:20 (UTC)
+SHA256:   57fae448ee5c58761fdd9c3aaf87b50ebdbf7a00d01061acda0176c3a8105bdb
+MODIFIED: 2026-12-24 13:47:33 (UTC)
 ================================================================================
 
 namespace TermRacer.Core;
@@ -3713,7 +4085,7 @@ namespace TermRacer.Core;
 public sealed class MemoryRecordStore : IRecordStore
 {
     private readonly List<LapRecord> laps = [];
-    private readonly Dictionary<string, Replay> replays = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Replay> replays = [with(StringComparer.Ordinal)];
 
     public string Location => "memory";
 
@@ -4300,10 +4672,10 @@ public sealed class Replay
 
 ================================================================================
 FILE:     src/TermRacer.Core/ReplayPlayer.cs
-SIZE:     1.40 KB (1430 bytes)
-LINES:    58
-SHA256:   5cff9644caaf5f11618e90e3b28fe93cec1a889520535604415cab6360c21142
-MODIFIED: 2026-10-01 23:25:20 (UTC)
+SIZE:     1.46 KB (1497 bytes)
+LINES:    63
+SHA256:   fea39a43a5c97a533c358ab724745f2167244327b39f1787d32bb4cffb5206bd
+MODIFIED: 2026-12-24 13:47:33 (UTC)
 ================================================================================
 
 namespace TermRacer.Core;
@@ -4320,7 +4692,7 @@ public sealed class ReplayPlayer(LapRecord record, Replay replay, Replay? ghost 
 
     public Replay Replay => replay;
 
-    public Replay? Ghost => ghost;
+    public Replay? Ghost { get; set; } = ghost;
 
     public double Time { get; private set; }
 
@@ -4334,9 +4706,9 @@ public sealed class ReplayPlayer(LapRecord record, Replay replay, Replay? ghost 
 
     public CarState Car => replay.CarAt(Time);
 
-    public CarState? GhostCar => ghost is { } other && Time <= other.LapTime ? other.CarAt(Time) : null;
+    public CarState? GhostCar => Ghost is { } other && Time <= other.LapTime ? other.CarAt(Time) : null;
 
-    public double? GhostGap => ghost?.TimeAt(Sample.Distance) is { } at ? Time - at : null;
+    public double? GhostGap => Ghost?.TimeAt(Sample.Distance) is { } at ? Time - at : null;
 
     public void Advance(double seconds)
     {
@@ -4350,12 +4722,17 @@ public sealed class ReplayPlayer(LapRecord record, Replay replay, Replay? ghost 
     {
         if (AtEnd)
         {
-            Time = 0;
-            Paused = false;
+            Restart();
             return;
         }
 
         Paused = !Paused;
+    }
+
+    public void Restart()
+    {
+        Time = 0;
+        Paused = false;
     }
 
     public void Seek(double seconds) => Time = Math.Clamp(Time + seconds, 0, replay.LapTime);
@@ -4454,6 +4831,19 @@ public sealed class SpeedProfile
 
 
 ================================================================================
+FILE:     src/TermRacer.Core/Straight.cs
+SIZE:     0.07 KB (73 bytes)
+LINES:    3
+SHA256:   a294da06923baefeb42d746c2eae9ca2ea876c57c64c0c161f16ab244e5069fe
+MODIFIED: 2026-12-24 13:47:33 (UTC)
+================================================================================
+
+namespace TermRacer.Core;
+
+public sealed record Straight(double Length);
+
+
+================================================================================
 FILE:     src/TermRacer.Core/Surface.cs
 SIZE:     0.07 KB (74 bytes)
 LINES:    7
@@ -4505,10 +4895,10 @@ MODIFIED: 2026-10-01 22:56:24 (UTC)
 
 ================================================================================
 FILE:     src/TermRacer.Core/Track.cs
-SIZE:     8.83 KB (9040 bytes)
-LINES:    253
-SHA256:   d3b289e2b77cc494aa909bb6008fe155b099584a139de56b967b102c0596b4a3
-MODIFIED: 2026-10-01 23:13:03 (UTC)
+SIZE:     9.12 KB (9338 bytes)
+LINES:    259
+SHA256:   d8db38b634312b56511de3f3fa9a50d911085e5ee64c22f2013bf910238d23ff
+MODIFIED: 2026-12-24 13:47:33 (UTC)
 ================================================================================
 
 using System.Globalization;
@@ -4684,7 +5074,12 @@ public sealed class Track
         text.Append(CultureInfo.InvariantCulture, $"|{definition.HalfWidth:R}|{definition.Runoff:R}|{definition.Spacing:R}|{definition.Checkpoints}|{definition.StartOffset:R}");
         foreach (var section in definition.Sections)
         {
-            text.Append(CultureInfo.InvariantCulture, $"|{section.Length:R},{section.Radius:R},{section.Degrees:R}");
+            var (radius, degrees) = section switch
+            {
+                Straight => (0.0, 0.0),
+                Arc arc => (arc.Radius, arc.Degrees),
+            };
+            text.Append(CultureInfo.InvariantCulture, $"|{section.Length:R},{radius:R},{degrees:R}");
         }
 
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(text.ToString()));
@@ -4710,17 +5105,18 @@ public sealed class Track
         return trimmed.Length > 0 ? trimmed : "track";
     }
 
-    private static (Vec2 Position, double Heading) Advance(Vec2 position, double heading, TrackSection section, double distance)
+    private static (Vec2 Position, double Heading) Advance(Vec2 position, double heading, TrackSection section, double distance) => section switch
     {
-        if (!section.IsArc)
-        {
-            return (position + Vec2.FromAngle(heading) * distance, heading);
-        }
+        Straight => (position + Vec2.FromAngle(heading) * distance, heading),
+        Arc arc => Turn(position, heading, arc, distance),
+    };
 
-        var sign = Math.Sign(section.Degrees);
-        var center = position + Vec2.FromAngle(heading).Perpendicular * (section.Radius * sign);
-        var turned = heading + sign * distance / section.Radius;
-        return (center - Vec2.FromAngle(turned).Perpendicular * (section.Radius * sign), turned);
+    private static (Vec2 Position, double Heading) Turn(Vec2 position, double heading, Arc arc, double distance)
+    {
+        var sign = Math.Sign(arc.Degrees);
+        var center = position + Vec2.FromAngle(heading).Perpendicular * (arc.Radius * sign);
+        var turned = heading + sign * distance / arc.Radius;
+        return (center - Vec2.FromAngle(turned).Perpendicular * (arc.Radius * sign), turned);
     }
 
     private void Consider(int i, Vec2 position, ref int best, ref double bestT, ref double bestDistance)
@@ -4803,21 +5199,21 @@ public readonly record struct TrackProjection(int Segment, double T, Vec2 Point,
 
 ================================================================================
 FILE:     src/TermRacer.Core/TrackSection.cs
-SIZE:     0.36 KB (371 bytes)
+SIZE:     0.20 KB (202 bytes)
 LINES:    10
-SHA256:   cb46a1a1a1518e4e52d092220e31d2cb80dcc47cd00cab77f070509db860dbb4
-MODIFIED: 2026-10-01 22:56:24 (UTC)
+SHA256:   f8766823f886214553643ed681411fe7ea4b8f84e4e64f1c7f2c3a0ad32efc89
+MODIFIED: 2026-12-24 13:47:33 (UTC)
 ================================================================================
 
 namespace TermRacer.Core;
 
-public readonly record struct TrackSection(double Length, double Radius, double Degrees)
+public union TrackSection(Straight, Arc)
 {
-    public bool IsArc => Radius > 0;
-
-    public static TrackSection Straight(double length) => new(length, 0, 0);
-
-    public static TrackSection Arc(double radius, double degrees) => new(radius * Math.Abs(degrees) * Math.PI / 180, radius, degrees);
+    public double Length => this switch
+    {
+        Straight straight => straight.Length,
+        Arc arc => arc.Length,
+    };
 }
 
 
@@ -5194,10 +5590,10 @@ public static class FrameDiff
 
 ================================================================================
 FILE:     src/TermRacer.Rendering/Hud.cs
-SIZE:     8.99 KB (9202 bytes)
-LINES:    241
-SHA256:   4e201843eb3bc0c51ec3d8937e3a36327a67fb694c1340c75353649ffc04a3a2
-MODIFIED: 2026-10-01 23:33:46 (UTC)
+SIZE:     10.52 KB (10772 bytes)
+LINES:    278
+SHA256:   22ef311ed7cefa522a6768a5266af492084f0cc3d9f6cba3623e50e980fdfcd0
+MODIFIED: 2026-12-24 13:47:33 (UTC)
 ================================================================================
 
 using System.Globalization;
@@ -5207,15 +5603,18 @@ namespace TermRacer.Rendering;
 
 public static class Hud
 {
+    public const double PedalThreshold = 0.1;
+
     private const int Spacing = 2;
 
     private static readonly (string Keys, string Action)[] RaceHints =
     [
-        ("↑ W", "throttle"),
-        ("↓ S", "brake"),
-        ("← → A D", "steer"),
+        ("↑ ↓ ← →", "drive"),
         ("Tab", "autopilot"),
+        ("P", "pause"),
+        ("R", "restart"),
         ("G", "ghost"),
+        ("L", "line"),
         ("Bksp", "menu"),
         ("Esc", "quit"),
     ];
@@ -5225,12 +5624,13 @@ public static class Hud
         ("← →", "seek"),
         ("↑ ↓", "speed"),
         ("Enter", "pause"),
+        ("R", "from the start"),
         ("G", "ghost"),
         ("Bksp", "back"),
         ("Esc", "quit"),
     ];
 
-    public static void TopBar(CellBuffer target, RaceSession race, bool ghostVisible)
+    public static void TopBar(CellBuffer target, RaceSession race, GhostChoice ghost)
     {
         var x = Start(target);
         x = Label(target, x, race.Mode == RaceMode.SingleLap ? "Single lap" : "Zen mode");
@@ -5243,16 +5643,16 @@ public static class Hud
             x = Field(target, x, "Best", TimeFormat.Lap(laps.BestLap));
         }
 
-        if (race.Ghost is not null)
+        if (race.Ghost is not null || (ghost == GhostChoice.Own && laps.Phase == RacePhase.Running))
         {
-            x = GhostField(target, x, race.GhostGap, ghostVisible);
+            x = GhostField(target, x, race.GhostGap, ghost);
         }
 
-        Field(target, x, "Speed", TimeFormat.Speed(race.Car.Speed));
-        Badge(target, race.AutopilotEngaged ? " Autopilot " : " Manual ", race.AutopilotEngaged ? Palette.Orange : Palette.Powder);
+        var badge = Badge(target, race.AutopilotEngaged ? " Autopilot " : " Manual ", race.AutopilotEngaged ? Palette.Orange : Palette.Powder);
+        SpeedField(target, x, badge, race.Car.Speed);
     }
 
-    public static void ReplayTopBar(CellBuffer target, ReplayPlayer player, bool ghostVisible)
+    public static void ReplayTopBar(CellBuffer target, ReplayPlayer player, GhostChoice ghost)
     {
         var x = Start(target);
         x = Label(target, x, "Replay");
@@ -5260,18 +5660,33 @@ public static class Hud
         x = Field(target, x, "Time", $"{TimeFormat.Lap(player.Time)} / {TimeFormat.Lap(player.Replay.LapTime)}");
         if (player.Ghost is not null)
         {
-            x = GhostField(target, x, player.GhostGap, ghostVisible);
+            x = GhostField(target, x, player.GhostGap, ghost);
         }
 
-        Field(target, x, "Speed", TimeFormat.Speed(Math.Abs(player.Sample.Speed)));
-        var badge = player.Paused ? " Paused " : string.Create(CultureInfo.InvariantCulture, $" {player.Rate:0.##}x ");
-        Badge(target, badge, player.Paused ? Palette.Orange : Palette.Powder);
+        var state = player.Paused ? " Paused " : string.Create(CultureInfo.InvariantCulture, $" {player.Rate:0.##}x ");
+        var badge = Badge(target, state, player.Paused ? Palette.Orange : Palette.Powder);
+        SpeedField(target, x, badge, Math.Abs(player.Sample.Speed));
+    }
+
+    public static void Timeline(CellBuffer target, int row, ReplayPlayer player)
+    {
+        target.Fill(0, row, target.Width, 1, new Cell(' ', Palette.Cream, Palette.Navy));
+        var width = target.Width - 2;
+        var length = player.Replay.LapTime;
+        var head = Math.Min(width - 1, (int)(player.Time / length * width));
+        for (var column = 0; column < width; column++)
+        {
+            var sample = player.Replay.At((column + 0.5) / width * length);
+            var color = sample.OffTrack ? Palette.Orange : sample.Autopilot ? Palette.Cream : Palette.Powder;
+            var shade = column <= head ? color : Rgb.Lerp(Palette.Navy, color, 0.35);
+            target.Write(1 + column, row, column == head ? "┃" : "━", shade, Palette.Navy);
+        }
     }
 
     public static void BottomBar(CellBuffer target, RaceSession race)
     {
         var y = Hints(target, RaceHints);
-        var right = Indicators(target, y, race.Input.Throttle > 0, race.Input.Brake > 0);
+        var right = Indicators(target, y, race.Input.Throttle, race.Input.Brake);
         if (race.Surface == Surface.Grass)
         {
             WriteRight(target, right, y, "Off track", Palette.Orange);
@@ -5286,7 +5701,7 @@ public static class Hud
     {
         var y = Hints(target, ReplayHints);
         var sample = player.Sample;
-        var right = Indicators(target, y, sample.Throttle > 0, sample.Brake > 0);
+        var right = Indicators(target, y, sample.Throttle, sample.Brake);
         if (sample.OffTrack)
         {
             WriteRight(target, right, y, "Off track", Palette.Orange);
@@ -5349,8 +5764,26 @@ public static class Hud
 
     private static int Label(CellBuffer target, int x, string text) => target.Write(x, 0, text, Palette.Powder, Palette.Navy) + Spacing;
 
-    private static void Badge(CellBuffer target, string text, Rgb background) =>
-        target.Write(target.Width - text.Length - 1, 0, text, Palette.Navy, background);
+    private static int Badge(CellBuffer target, string text, Rgb background)
+    {
+        var x = target.Width - text.Length - 1;
+        target.Write(x, 0, text, Palette.Navy, background);
+        return x;
+    }
+
+    private static void SpeedField(CellBuffer target, int x, int limit, double speed)
+    {
+        const string label = "Speed";
+        var value = TimeFormat.Speed(speed);
+        if (x + label.Length + 1 + value.Length < limit)
+        {
+            Field(target, x, label, value);
+        }
+        else if (x + value.Length < limit)
+        {
+            target.Write(x, 0, value, Palette.Cream, Palette.Navy);
+        }
+    }
 
     private static int Field(CellBuffer target, int x, string label, string value)
     {
@@ -5358,10 +5791,10 @@ public static class Hud
         return target.Write(x, 0, value, Palette.Cream, Palette.Navy) + Spacing;
     }
 
-    private static int GhostField(CellBuffer target, int x, double? gap, bool visible)
+    private static int GhostField(CellBuffer target, int x, double? gap, GhostChoice ghost)
     {
-        x = target.Write(x, 0, "Ghost", Palette.PowderDim, Palette.Navy) + 1;
-        if (!visible)
+        x = target.Write(x, 0, ghost == GhostChoice.Own ? "Yours" : "Ghost", Palette.PowderDim, Palette.Navy) + 1;
+        if (ghost == GhostChoice.Off)
         {
             return target.Write(x, 0, "off", Palette.PowderDim, Palette.Navy) + Spacing;
         }
@@ -5389,10 +5822,10 @@ public static class Hud
         return y;
     }
 
-    private static int Indicators(CellBuffer target, int y, bool throttle, bool brake)
+    private static int Indicators(CellBuffer target, int y, double throttle, double brake)
     {
-        var right = WriteRight(target, target.Width - 1, y, "Brake", brake ? Palette.Warning : Palette.PowderDim) - 2;
-        return WriteRight(target, right, y, "Throttle", throttle ? Palette.Orange : Palette.PowderDim) - 2;
+        var right = WriteRight(target, target.Width - 1, y, "Brake", brake > PedalThreshold ? Palette.Warning : Palette.PowderDim) - 2;
+        return WriteRight(target, right, y, "Throttle", throttle > PedalThreshold ? Palette.Orange : Palette.PowderDim) - 2;
     }
 
     private static int WriteRight(CellBuffer target, int right, int y, string text, Rgb color)
@@ -5423,7 +5856,7 @@ public static class Hud
 
         if (race.Laps.Phase == RacePhase.Waiting)
         {
-            return ("Cross the line to start the clock", Palette.Powder);
+            return (race.AutopilotEngaged ? "The clock starts at the line" : "↑ go, ↓ brake, ← → steer. Clock starts at the line", Palette.Powder);
         }
 
         if (race.Time - race.LastEventTime < 3)
@@ -5445,10 +5878,10 @@ public static class Hud
 
 ================================================================================
 FILE:     src/TermRacer.Rendering/Palette.cs
-SIZE:     1.31 KB (1341 bytes)
-LINES:    26
-SHA256:   9d963a50a175dea41ce5008567233512fc22585a81bb732c08185ab17d4096d6
-MODIFIED: 2026-10-01 23:31:32 (UTC)
+SIZE:     1.37 KB (1402 bytes)
+LINES:    27
+SHA256:   a96debfeced615caec92b53e1e149a8d764bcfcf29f559dd50051e490211b6a7
+MODIFIED: 2026-12-24 13:47:33 (UTC)
 ================================================================================
 
 namespace TermRacer.Rendering;
@@ -5463,6 +5896,7 @@ public static class Palette
     public static readonly Rgb Cream = Rgb.Hex(0xF1EEE6);
     public static readonly Rgb Warning = Rgb.Hex(0xD9383A);
     public static readonly Rgb Asphalt = Rgb.Hex(0x4E5257);
+    public static readonly Rgb EdgeLine = Rgb.Hex(0xB9BDC1);
     public static readonly Rgb GrassLight = Rgb.Hex(0x4B8B44);
     public static readonly Rgb GrassDark = Rgb.Hex(0x427E3C);
     public static readonly Rgb Forest = Rgb.Hex(0x1D3D25);
@@ -5813,10 +6247,10 @@ public readonly record struct Rgb(byte R, byte G, byte B)
 
 ================================================================================
 FILE:     src/TermRacer.Rendering/SceneRenderer.cs
-SIZE:     14.94 KB (15303 bytes)
-LINES:    320
-SHA256:   5e2a83867f2733e272d352cc2afba9dd416e50fde5c1bd3d72bd5234f52b6d0a
-MODIFIED: 2026-10-01 23:33:46 (UTC)
+SIZE:     18.04 KB (18478 bytes)
+LINES:    393
+SHA256:   7432b594dadbe74419c4bfe1c90e4cc56144737a33e9e2b2e8e80c0c98d03799
+MODIFIED: 2026-12-24 13:47:33 (UTC)
 ================================================================================
 
 using System.Globalization;
@@ -5831,20 +6265,24 @@ public sealed class SceneRenderer(Track track)
 
     private const int MapColumns = 30;
     private const int MapRows = 11;
-    private const int PanelWidth = 52;
-    private const int PanelHeight = 12;
+    private const int PanelWidth = 58;
+    private const int ResultRows = 15;
+    private const int PauseRows = 7;
     private const int MenuRows = 13;
     private const int NameWidth = 14;
     private const int DescriptionWidth = 56;
     private const int ExtraWidth = 34;
     private const int ListWidth = 72;
 
-    private static readonly (string Keys, string Action)[] ResultHints = [("Enter", "back to menu"), ("Esc", "quit")];
+    private static readonly (string Keys, string Action)[] ResultHints = [("R", "again"), ("V", "replay"), ("Enter", "menu"), ("Esc", "quit")];
+    private static readonly (string Keys, string Action)[] UnsavedResultHints = [("R", "again"), ("Enter", "menu"), ("Esc", "quit")];
+    private static readonly (string Keys, string Action)[] PauseHints = [("P", "resume"), ("R", "restart"), ("Bksp", "menu"), ("Esc", "quit")];
     private static readonly (string Keys, string Action)[] ListHints = [("↑ ↓", "choose"), ("Enter", "watch"), ("Bksp", "back"), ("Esc", "quit")];
 
     private readonly TrackGeometry geometry = new(track);
     private readonly PixelCanvas canvas = new(0, 0);
     private readonly PixelCanvas preview = new(0, 0);
+    private readonly PixelCanvas digits = new(0, 0);
     private readonly ChaseCamera chase = new();
 
     public string? Version { get; init; }
@@ -5888,7 +6326,7 @@ public sealed class SceneRenderer(Track track)
         target.WriteCentered(top, "Terminal too small", Palette.Orange, Palette.Navy);
         var size = string.Create(CultureInfo.InvariantCulture, $"{target.Width} × {target.Height} now, {MinColumns} × {MinRows} needed");
         target.WriteCentered(top + 2, size, Palette.Cream, Palette.Navy);
-        target.WriteCentered(top + 3, "Resize the window to continue, or press Esc to quit", Palette.PowderDim, Palette.Navy);
+        target.WriteCentered(top + 3, "Resize to continue, Esc to quit", Palette.PowderDim, Palette.Navy);
     }
 
     private static Rgb MenuBackground(int pixelRow, int height) => Rgb.Lerp(Palette.Navy, Palette.NavyDeep, (double)pixelRow / Math.Max(1, height));
@@ -5916,6 +6354,47 @@ public sealed class SceneRenderer(Track track)
         }
 
         return text;
+    }
+
+    private static (string Text, Rgb Color) RecordLine(Game game, LapRecord last) => game switch
+    {
+        { PreviousBest: null } => ("New record", Palette.Orange),
+        { LastLapWasRecord: true, PreviousBest: { } beaten } => ($"New record   {TimeFormat.Gap(last.Seconds - beaten.Seconds)}", Palette.Orange),
+        { PreviousBest: { } best } => ($"Record {TimeFormat.Lap(best.Seconds)}   {TimeFormat.Gap(last.Seconds - best.Seconds)}", Palette.Powder),
+    };
+
+    private static (string Text, Rgb Color)? OwnBestLine(Game game, LapRecord last)
+    {
+        if (last.Driver != Driver.Manual || game.LastLapWasRecord || game.PreviousBest?.Driver == Driver.Manual)
+        {
+            return null;
+        }
+
+        if (game.PreviousOwnBest is not { } best)
+        {
+            return ("Your first lap from this start", Palette.Cream);
+        }
+
+        var gap = TimeFormat.Gap(last.Seconds - best.Seconds);
+        return last.Seconds < best.Seconds ? ($"Your best yet   {gap}", Palette.Orange) : ($"Your best {TimeFormat.Lap(best.Seconds)}   {gap}", Palette.Powder);
+    }
+
+    private static (string Text, Rgb Color) DrivingLine(LapRecord last)
+    {
+        var driver = Hud.DriverName(last.Driver);
+        if (last.WallHits == 0 && last.OffTrackSeconds <= 0)
+        {
+            return ($"{driver}, clean lap", Palette.PowderDim);
+        }
+
+        var walls = last.WallHits switch
+        {
+            0 => string.Empty,
+            1 => ", 1 wall hit",
+            _ => string.Create(CultureInfo.InvariantCulture, $", {last.WallHits} wall hits"),
+        };
+        var grass = last.OffTrackSeconds > 0 ? string.Create(CultureInfo.InvariantCulture, $", {last.OffTrackSeconds:0.0} s off track") : string.Empty;
+        return (driver + walls + grass, Palette.PowderDim);
     }
 
     private static string AutopilotStatus(Game game)
@@ -5976,7 +6455,7 @@ public sealed class SceneRenderer(Track track)
         preview.Resize(previewWidth, previewHeight);
         var camera = Camera.Fit(track.BoundsMin, track.BoundsMax, previewWidth, previewHeight, 1);
         WorldPainter.PaintTrack(preview, camera, geometry, false);
-        WorldPainter.PaintCar(preview, camera, game.Demo.Car, game.Spec, true, 4, false);
+        WorldPainter.PaintCar(preview, camera, game.Demo.Car, game.Spec, true, Math.Max(4, 2.5 * camera.MetersPerPixel / game.Spec.Width), false);
         canvas.Blit(preview, (canvas.Width - previewWidth) / 2, previewTop);
         canvas.ComposeInto(target, 0, 0);
 
@@ -5995,7 +6474,7 @@ public sealed class SceneRenderer(Track track)
         var statusRow = target.Height - 6;
         target.WriteCentered(statusRow, Fit(AutopilotStatus(game), target.Width - 4), Palette.PowderDim, RowBackground(target, statusRow));
         var (storage, color) = game.StorageProblem is { } problem
-            ? ($"Lap times are not being saved: {problem}", Palette.Warning)
+            ? ($"Some lap data could not be read or saved: {problem}", Palette.Warning)
             : ($"Lap times, replays and autopilot training live in {game.StorageLocation}", Palette.PowderDim);
         target.WriteCentered(statusRow + 1, Fit(storage, target.Width - 4), color, RowBackground(target, statusRow + 1));
 
@@ -6053,15 +6532,21 @@ public sealed class SceneRenderer(Track track)
             }
         }
 
+        if (game.Notice is { } notice)
+        {
+            Hud.Message(target, target.Height - 5, notice, Palette.Orange);
+        }
+
         var hintRow = target.Height - 3;
         Hud.KeyHints(target, hintRow, ListHints, RowBackground(target, hintRow));
     }
 
     private void RenderReplay(Game game, ReplayPlayer viewer, CellBuffer target)
     {
-        var worldRows = target.Height - 2;
+        var worldRows = target.Height - 3;
         canvas.Resize(target.Width, worldRows * 2);
         var car = viewer.Car;
+        var sample = viewer.Sample;
         var camera = chase.Frame(viewer, car, viewer.Time, canvas.Width, canvas.Height);
         WorldPainter.PaintTrack(canvas, camera, geometry, true);
         var ghost = game.GhostVisible ? viewer.GhostCar : null;
@@ -6070,14 +6555,15 @@ public sealed class SceneRenderer(Track track)
             WorldPainter.PaintGhost(canvas, camera, shadow, game.Spec);
         }
 
-        WorldPainter.PaintCar(canvas, camera, car, game.Spec, viewer.Sample.Autopilot, 1, true);
+        WorldPainter.PaintCar(canvas, camera, car, game.Spec, sample.Autopilot, 1, true, WorldPainter.TailLight(sample.Brake, sample.Speed));
         WorldPainter.PaintMinimap(canvas, canvas.Width - MapColumns - 2, 2, MapColumns, MapRows * 2, geometry, car.Position, ghost?.Position);
         canvas.ComposeInto(target, 0, 1);
-        Hud.ReplayTopBar(target, viewer, game.GhostVisible);
+        Hud.ReplayTopBar(target, viewer, game.GhostChoice);
+        Hud.Timeline(target, target.Height - 2, viewer);
         Hud.ReplayBottomBar(target, viewer);
         if (viewer.AtEnd)
         {
-            Hud.Message(target, 2, "End of lap. Enter watches it again, Bksp goes back to the list", Palette.Powder);
+            Hud.Message(target, 2, "End of lap. Press Enter to watch it again", Palette.Powder);
         }
         else if (viewer.Paused)
         {
@@ -6091,52 +6577,73 @@ public sealed class SceneRenderer(Track track)
         canvas.Resize(target.Width, worldRows * 2);
         var camera = chase.Frame(race, canvas.Width, canvas.Height);
         WorldPainter.PaintTrack(canvas, camera, geometry, true);
+        if (game.GuideVisible && !finished)
+        {
+            WorldPainter.PaintGuide(canvas, camera, game.Line, game.Pace, race.Car);
+        }
+
         var ghost = game.GhostVisible ? race.GhostCar : null;
         if (ghost is { } shadow)
         {
             WorldPainter.PaintGhost(canvas, camera, shadow, race.Spec);
         }
 
-        WorldPainter.PaintCar(canvas, camera, race.Car, race.Spec, race.AutopilotEngaged, 1, true);
+        WorldPainter.PaintCar(canvas, camera, race.Car, race.Spec, race.AutopilotEngaged, 1, true, WorldPainter.TailLight(race.Input.Brake, race.Car.ForwardSpeed));
         WorldPainter.PaintMinimap(canvas, canvas.Width - MapColumns - 2, 2, MapColumns, MapRows * 2, geometry, race.Car.Position, ghost?.Position);
-
-        var left = (target.Width - PanelWidth) / 2;
-        var top = 1 + (worldRows - PanelHeight) / 2;
-        var time = TimeFormat.Lap(race.Laps.LastLap);
+        canvas.ComposeInto(target, 0, 1);
+        Hud.TopBar(target, race, game.GhostChoice);
+        Hud.BottomBar(target, race);
         if (finished)
         {
-            canvas.FillRect(left, (top - 1) * 2, PanelWidth, PanelHeight * 2, Palette.Navy);
-            var digitsWidth = PixelFont.Measure(time, 1);
-            PixelFont.Draw(canvas, time, left + (PanelWidth - digitsWidth) / 2, (top + 3) * 2, 1, Palette.Orange);
+            RenderResults(game, race, target);
         }
-
-        canvas.ComposeInto(target, 0, 1);
-        Hud.TopBar(target, race, game.GhostVisible);
-        Hud.BottomBar(target, race);
-        if (!finished)
+        else if (game.Paused)
+        {
+            var top = Panel(target, PauseRows);
+            target.WriteCentered(top + 2, "Paused", Palette.Orange, Palette.Navy);
+            Hud.KeyHints(target, top + PauseRows - 3, PauseHints, Palette.Navy);
+        }
+        else
         {
             Hud.Banner(target, race, 2, game.LastLapWasRecord);
-            return;
         }
+    }
 
-        Hud.Box(target, left, top, PanelWidth, PanelHeight, Palette.Powder, Palette.Navy);
-        target.Write(left + (PanelWidth - 12) / 2, top + 2, "Lap complete", Palette.Cream, Palette.Navy);
-        target.Write(left + (PanelWidth - time.Length) / 2, top + 8, time, Palette.PowderDim, Palette.Navy);
+    private void RenderResults(Game game, RaceSession race, CellBuffer target)
+    {
+        var top = Panel(target, ResultRows);
+        var time = TimeFormat.Lap(race.Laps.LastLap);
+        target.WriteCentered(top + 2, "Lap complete", Palette.Cream, Palette.Navy);
+        digits.Resize(PixelFont.Measure(time, 1), PixelFont.GlyphHeight + 1);
+        digits.Clear(Palette.Navy);
+        PixelFont.Draw(digits, time, 0, 0, 1, Palette.Orange);
+        digits.ComposeInto(target, (target.Width - digits.Width) / 2, top + 4);
         if (game.LastRecord is { } last)
         {
-            var (text, color) = game.LastLapWasRecord || game.PreviousBest is not { } previous
-                ? ("New record", Palette.Orange)
-                : ($"Record {TimeFormat.Lap(previous.Seconds)}   {TimeFormat.Gap(last.Seconds - previous.Seconds)}", Palette.Powder);
-            target.Write(left + (PanelWidth - text.Length) / 2, top + 9, text, color, Palette.Navy);
+            var (record, recordColor) = RecordLine(game, last);
+            target.WriteCentered(top + 9, record, recordColor, Palette.Navy);
+            var driving = DrivingLine(last);
+            if (OwnBestLine(game, last) is { } own)
+            {
+                target.WriteCentered(top + 10, own.Text, own.Color, Palette.Navy);
+                target.WriteCentered(top + 11, driving.Text, driving.Color, Palette.Navy);
+            }
+            else
+            {
+                target.WriteCentered(top + 10, driving.Text, driving.Color, Palette.Navy);
+            }
         }
 
-        var hints = new CellBuffer(PanelWidth - 2, 1);
-        hints.Fill(new Cell(' ', Palette.Cream, Palette.Navy));
-        Hud.KeyHints(hints, 0, ResultHints, Palette.Navy);
-        for (var x = 0; x < hints.Width; x++)
-        {
-            target[left + 1 + x, top + PanelHeight - 2] = hints[x, 0];
-        }
+        Hud.KeyHints(target, top + ResultRows - 2, game.LastRecord is { Replay: null } ? UnsavedResultHints : ResultHints, Palette.Navy);
+    }
+
+    private static int Panel(CellBuffer target, int rows)
+    {
+        var left = (target.Width - PanelWidth) / 2;
+        var top = (target.Height - rows) / 2;
+        target.Fill(left, top, PanelWidth, rows, new Cell(' ', Palette.Cream, Palette.Navy));
+        Hud.Box(target, left, top, PanelWidth, rows, Palette.Powder, Palette.Navy);
+        return top;
     }
 }
 
@@ -6208,10 +6715,10 @@ public static class TimeFormat
 
 ================================================================================
 FILE:     src/TermRacer.Rendering/TrackGeometry.cs
-SIZE:     3.38 KB (3456 bytes)
-LINES:    102
-SHA256:   b998bede69008f92f7cb1888f67717559d69e58884869e631d958bc9a9e60777
-MODIFIED: 2026-10-01 22:56:24 (UTC)
+SIZE:     3.61 KB (3693 bytes)
+LINES:    105
+SHA256:   6afd22ddf42347805317f2fa6fe5af26e53e6dcee285154296a33f063317aedb
+MODIFIED: 2026-12-24 13:47:33 (UTC)
 ================================================================================
 
 using TermRacer.Core;
@@ -6229,6 +6736,7 @@ public sealed class TrackGeometry
         Runoff = Band(track, -wall, wall, i => i / 6 % 2 == 0 ? Palette.GrassLight : Palette.GrassDark);
         Barriers = [.. Band(track, -wall - 1.2, -wall, BarrierColor), .. Band(track, wall, wall + 1.2, BarrierColor)];
         Asphalt = Band(track, -track.HalfWidth, track.HalfWidth, _ => Palette.Asphalt);
+        EdgeLines = [.. Band(track, -track.HalfWidth + 0.3, -track.HalfWidth + 1.1, _ => Palette.EdgeLine), .. Band(track, track.HalfWidth - 1.1, track.HalfWidth - 0.3, _ => Palette.EdgeLine)];
         Curbs = [.. Curb(track, -1), .. Curb(track, 1)];
         Checker = BuildChecker(track);
     }
@@ -6240,6 +6748,8 @@ public sealed class TrackGeometry
     public WorldQuad[] Barriers { get; }
 
     public WorldQuad[] Asphalt { get; }
+
+    public WorldQuad[] EdgeLines { get; }
 
     public WorldQuad[] Curbs { get; }
 
@@ -6320,10 +6830,10 @@ public sealed class TrackGeometry
 
 ================================================================================
 FILE:     src/TermRacer.Rendering/WorldPainter.cs
-SIZE:     4.90 KB (5013 bytes)
-LINES:    117
-SHA256:   5997106db352739dbe1d1369d2fec56b09aa68c9b5bb0ef73bc023a691837b43
-MODIFIED: 2026-10-01 23:31:32 (UTC)
+SIZE:     6.29 KB (6439 bytes)
+LINES:    156
+SHA256:   b8218310dddff233d98b367bbf9f2ddebca929b5b899605e43834b544af1368b
+MODIFIED: 2026-12-24 13:47:33 (UTC)
 ================================================================================
 
 using TermRacer.Core;
@@ -6334,6 +6844,7 @@ public static class WorldPainter
 {
     private static readonly Vec2[] Body = [new(0.5, -0.3), new(0.5, 0.3), new(0.3, 0.5), new(-0.5, 0.5), new(-0.5, -0.5), new(0.3, -0.5)];
     private static readonly Vec2[] Nose = [new(0.5, -0.3), new(0.5, 0.3), new(0.3, 0.5), new(0.22, 0.5), new(0.22, -0.5), new(0.3, -0.5)];
+    private static readonly Vec2[] Tail = [new(-0.32, -0.5), new(-0.32, 0.5), new(-0.5, 0.5), new(-0.5, -0.5)];
     private static readonly Vec2[] Cabin = [new(0.1, -0.3), new(0.1, 0.3), new(-0.24, 0.3), new(-0.24, -0.3)];
 
     public static void PaintTrack(PixelCanvas canvas, Camera camera, TrackGeometry geometry, bool detailed)
@@ -6348,6 +6859,7 @@ public static class WorldPainter
         Paint(canvas, camera, geometry.Asphalt, null);
         if (detailed)
         {
+            Paint(canvas, camera, geometry.EdgeLines, null);
             Paint(canvas, camera, geometry.Curbs, null);
             Paint(canvas, camera, geometry.Checker, null);
             return;
@@ -6358,7 +6870,38 @@ public static class WorldPainter
         canvas.DrawLine(camera.ToPixel(track.Point(0) - across), camera.ToPixel(track.Point(0) + across), Palette.Cream);
     }
 
-    public static void PaintCar(PixelCanvas canvas, Camera camera, in CarState car, CarSpec spec, bool autopilot, double scale, bool shadow)
+    public static void PaintGuide(PixelCanvas canvas, Camera camera, RacingLine line, SpeedProfile pace, in CarState car)
+    {
+        const int near = 3;
+        const int far = 60;
+        const int stride = 3;
+        var speed = car.Speed;
+        var (start, _) = line.Locate(car.Position);
+        for (var ahead = near; ahead < far; ahead++)
+        {
+            var index = line.Track.Wrap(start + ahead);
+            if (index % stride == 0)
+            {
+                canvas.DrawLine(camera.ToPixel(line.Point(index)), camera.ToPixel(line.Point(index + 1)), GuideColor(speed - pace[index]));
+            }
+        }
+    }
+
+    public static Rgb GuideColor(double excess) => excess switch
+    {
+        <= 0 => Palette.Ahead,
+        < 5 => Palette.Orange,
+        _ => Palette.Warning,
+    };
+
+    public static Rgb? TailLight(double brake, double speed) => speed switch
+    {
+        < -0.3 => Palette.Cream,
+        _ when brake > Hud.PedalThreshold => Palette.Warning,
+        _ => null,
+    };
+
+    public static void PaintCar(PixelCanvas canvas, Camera camera, in CarState car, CarSpec spec, bool autopilot, double scale, bool shadow, Rgb? tailLight = null)
     {
         Span<Vec2> corners = stackalloc Vec2[Body.Length];
         if (shadow)
@@ -6374,6 +6917,12 @@ public static class WorldPainter
         var cabin = corners[..Cabin.Length];
         Shape(cabin, Cabin, camera, car, spec, scale, Vec2.Zero);
         canvas.FillPolygon(cabin, autopilot ? Palette.Cream : Palette.Cockpit);
+        if (tailLight is { } light)
+        {
+            var tail = corners[..Tail.Length];
+            Shape(tail, Tail, camera, car, spec, scale, Vec2.Zero);
+            canvas.FillPolygon(tail, light);
+        }
     }
 
     public static void PaintGhost(PixelCanvas canvas, Camera camera, in CarState car, CarSpec spec)
@@ -6686,10 +7235,10 @@ public enum DataSource
 
 ================================================================================
 FILE:     src/TermRacer.Storage/FileRecordStore.cs
-SIZE:     5.72 KB (5853 bytes)
-LINES:    193
-SHA256:   678ef4887dd5399b7a42c9bc105eb056dc5034bf84a2c98e9f75d443fd948abe
-MODIFIED: 2026-10-01 23:30:04 (UTC)
+SIZE:     6.14 KB (6287 bytes)
+LINES:    215
+SHA256:   a7b2a46ed505523d4dc7f910acdfd9217b2ded9da7d8896da6d421a3a2bd3c50
+MODIFIED: 2026-12-24 13:47:33 (UTC)
 ================================================================================
 
 using System.IO.Compression;
@@ -6862,13 +7411,35 @@ public sealed class FileRecordStore(string directory, string? display = null) : 
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         var temporary = path + ".tmp";
-        using (var stream = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None))
+        try
         {
-            write(stream);
-        }
+            using (var stream = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                write(stream);
+            }
 
-        File.Move(temporary, path, overwrite: true);
+            File.Move(temporary, path, overwrite: true);
+        }
+        catch
+        {
+            Discard(temporary);
+            throw;
+        }
     }
+
+    private static void Discard(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception exception) when (IsExpected(exception))
+        {
+        }
+    }
+
+    private static bool IsExpected(Exception exception) =>
+        exception is IOException or UnauthorizedAccessException or NotSupportedException or System.Security.SecurityException;
 
     private string ReplayPath(string name) => Path.Combine(ReplayDirectory, name + ReplayExtension);
 
@@ -6878,7 +7449,7 @@ public sealed class FileRecordStore(string directory, string? display = null) : 
         {
             return action();
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or NotSupportedException or System.Security.SecurityException)
+        catch (Exception exception) when (IsExpected(exception))
         {
             Problem ??= exception.Message;
             return fallback;
@@ -6907,10 +7478,10 @@ public sealed record LapLog(IReadOnlyList<LapRecord> Records, IReadOnlyList<stri
 
 ================================================================================
 FILE:     src/TermRacer.Storage/LapLogFormat.cs
-SIZE:     3.84 KB (3935 bytes)
+SIZE:     3.87 KB (3961 bytes)
 LINES:    101
-SHA256:   433bc268dadd0b1245f8342838aa7ec4104357c462087c3bb511532da7f1f6b0
-MODIFIED: 2026-10-01 23:30:04 (UTC)
+SHA256:   30b0f3636fbb114880bcbe924fcc3593be70ea4cd539122042513b28c682bf7a
+MODIFIED: 2026-12-24 13:47:33 (UTC)
 ================================================================================
 
 using TermRacer.Core;
@@ -7008,8 +7579,8 @@ public static class LapLogFormat
             return null;
         }
 
-        var walls = Field("wall_hits") is { } wallText && Tsv.TryInteger(wallText, out var parsedWalls) ? parsedWalls : 0;
-        var offTrack = Field("off_track_seconds") is { } offText && Tsv.TryNumber(offText, out var parsedOff) && !double.IsInfinity(parsedOff) ? parsedOff : 0;
+        var walls = Field("wall_hits") is { } wallText && Tsv.TryInteger(wallText, out var parsedWalls) ? Math.Max(0, parsedWalls) : 0;
+        var offTrack = Field("off_track_seconds") is { } offText && Tsv.TryNumber(offText, out var parsedOff) && !double.IsInfinity(parsedOff) ? Math.Max(0, parsedOff) : 0;
         var replay = Field("replay") is { Length: > 0 } name && name != "-" ? name : null;
         return new LapRecord(recorded, track, mode, lap, driver, seconds, walls, offTrack, replay);
     }
@@ -7018,10 +7589,10 @@ public static class LapLogFormat
 
 ================================================================================
 FILE:     src/TermRacer.Storage/ReplayFormat.cs
-SIZE:     4.24 KB (4340 bytes)
+SIZE:     4.24 KB (4339 bytes)
 LINES:    119
-SHA256:   b518efa58e772c6098d30777ca6ad9d3289ed7ec361933b0e29a6616f61a1be8
-MODIFIED: 2026-10-01 23:30:04 (UTC)
+SHA256:   8c7e3587dc63110c63bb9e56e0db62f6604acf4cb733a02bcee2d790adb18b22
+MODIFIED: 2026-12-24 13:47:33 (UTC)
 ================================================================================
 
 using TermRacer.Core;
@@ -7067,7 +7638,7 @@ public static class ReplayFormat
 
     public static Replay? Read(TextReader reader)
     {
-        var header = new Dictionary<string, string>(StringComparer.Ordinal);
+        Dictionary<string, string> header = [with(StringComparer.Ordinal)];
         var samples = new List<ReplaySample>();
         var inSamples = false;
         while (reader.ReadLine() is { } raw)
@@ -7234,10 +7805,10 @@ internal static class Tsv
 
 ================================================================================
 FILE:     src/TermRacer.Tui/GameView.cs
-SIZE:     3.57 KB (3660 bytes)
-LINES:    142
-SHA256:   26a0bcb2c02b023819ec76a0cfe5389405d7ec670d33aa11d37ebc254612ed4e
-MODIFIED: 2026-10-01 23:39:20 (UTC)
+SIZE:     3.83 KB (3924 bytes)
+LINES:    156
+SHA256:   707583149e628de6c3447fcfea850cbe6787b81127d40a37e9dd497e43e3cd5f
+MODIFIED: 2026-12-24 13:47:33 (UTC)
 ================================================================================
 
 using System.Diagnostics;
@@ -7262,16 +7833,17 @@ internal sealed class GameView : Runnable
     private CellBuffer front = new(0, 0);
     private CellBuffer back = new(0, 0);
     private bool fullRedraw = true;
+    private bool stale = true;
 
     public GameView(IApplication app, Game game, string version)
     {
         this.game = game;
         renderer = new SceneRenderer(game.Track) { Version = version };
         Title = "TermRacer";
-        app.ScreenChanged += (_, _) => fullRedraw = true;
+        app.ScreenChanged += (_, _) => RedrawEverything();
         if (app.Driver is { } driver)
         {
-            driver.ClearedContents += (_, _) => fullRedraw = true;
+            driver.ClearedContents += (_, _) => RedrawEverything();
         }
 
         app.AddTimeout(TickInterval, Tick);
@@ -7320,12 +7892,13 @@ internal sealed class GameView : Runnable
             return false;
         }
 
-        if (key.EventType == KeyEventType.Repeat && gameKey is GameKey.Confirm or GameKey.ToggleAutopilot or GameKey.ToggleGhost or GameKey.Back)
+        if (key.EventType == KeyEventType.Repeat && gameKey is not (GameKey.Up or GameKey.Down or GameKey.Left or GameKey.Right))
         {
             return true;
         }
 
         game.Press(gameKey);
+        stale = true;
         if (game.ExitRequested)
         {
             RequestStop();
@@ -7349,7 +7922,8 @@ internal sealed class GameView : Runnable
     {
         var elapsed = stopwatch.Elapsed.TotalSeconds;
         stopwatch.Restart();
-        game.Paused = !SceneRenderer.Fits(Viewport.Width, Viewport.Height);
+        game.Suspended = !SceneRenderer.Fits(Viewport.Width, Viewport.Height);
+        var animating = game.Animating;
         game.Advance(elapsed);
         if (game.ExitRequested)
         {
@@ -7357,8 +7931,19 @@ internal sealed class GameView : Runnable
             return false;
         }
 
-        SetNeedsDraw();
+        if (animating || stale)
+        {
+            stale = false;
+            SetNeedsDraw();
+        }
+
         return true;
+    }
+
+    private void RedrawEverything()
+    {
+        fullRedraw = true;
+        stale = true;
     }
 
     private void WriteRuns()
@@ -7386,10 +7971,10 @@ internal sealed class GameView : Runnable
 
 ================================================================================
 FILE:     src/TermRacer.Tui/KeyMap.cs
-SIZE:     0.68 KB (697 bytes)
-LINES:    22
-SHA256:   066672c014b8baad92f8c60a9a682940e351f3a4988f59258ee767815c378218
-MODIFIED: 2026-10-01 23:39:20 (UTC)
+SIZE:     0.83 KB (849 bytes)
+LINES:    26
+SHA256:   8714ac270a6f65c58a539c257bdfbc41e930fc91549c65444653b1ed2be61611
+MODIFIED: 2026-12-24 13:47:33 (UTC)
 ================================================================================
 
 using Terminal.Gui.Drivers;
@@ -7409,6 +7994,10 @@ internal static class KeyMap
         KeyCode.Enter or KeyCode.Space => GameKey.Confirm,
         KeyCode.Tab => GameKey.ToggleAutopilot,
         KeyCode.G => GameKey.ToggleGhost,
+        KeyCode.L => GameKey.ToggleGuide,
+        KeyCode.P => GameKey.Pause,
+        KeyCode.R => GameKey.Restart,
+        KeyCode.V => GameKey.Watch,
         KeyCode.Backspace => GameKey.Back,
         KeyCode.Esc => GameKey.Exit,
         _ => null,
@@ -7418,10 +8007,10 @@ internal static class KeyMap
 
 ================================================================================
 FILE:     src/TermRacer.Tui/Program.cs
-SIZE:     0.90 KB (920 bytes)
-LINES:    27
-SHA256:   428430ca428f47e65ea77b0b6150ab0eb430e00635d880cd7c0dd0c337d467c6
-MODIFIED: 2026-10-01 23:39:20 (UTC)
+SIZE:     1.22 KB (1246 bytes)
+LINES:    38
+SHA256:   816865d84d0fa50f01015c16a765bf212741eac93526b82c8b5b8d0daa36e68a
+MODIFIED: 2026-12-24 13:47:33 (UTC)
 ================================================================================
 
 using System.Reflection;
@@ -7432,13 +8021,23 @@ using TermRacer.Storage;
 using TermRacer.Tui;
 
 var version = Assembly.GetEntryAssembly()?.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "0.0.0";
-if (args is ["--version"] or ["-v"])
+var location = DataDirectory.Resolve();
+switch (args)
 {
-    Console.WriteLine($"termracer {version}");
-    return;
+    case []:
+        break;
+    case ["--version" or "-v"]:
+        Console.WriteLine($"termracer {version}");
+        return 0;
+    case ["--help" or "-h"]:
+        Console.WriteLine(Usage.For(location.Path));
+        return 0;
+    default:
+        Console.Error.WriteLine($"Unknown option: {string.Join(' ', args)}");
+        Console.Error.WriteLine("Try 'termracer --help'.");
+        return 2;
 }
 
-var location = DataDirectory.Resolve();
 var home = Environment.GetEnvironmentVariable("HOME") ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 var game = new Game(new FileRecordStore(location.Path, DataDirectory.Describe(location.Path, home)));
 
@@ -7451,6 +8050,7 @@ if (app.Driver is { } driver)
 
 using var view = new GameView(app, game, $"v{version}");
 app.Run(view);
+return 0;
 
 
 ================================================================================
@@ -7499,6 +8099,45 @@ internal static class TerminalColors
     public static TuiAttribute ToAttribute(in Cell cell) => new(ToColor(cell.Foreground), ToColor(cell.Background));
 
     private static TuiColor ToColor(Rgb rgb) => new(rgb.R, rgb.G, rgb.B);
+}
+
+
+================================================================================
+FILE:     src/TermRacer.Tui/Usage.cs
+SIZE:     1.06 KB (1084 bytes)
+LINES:    29
+SHA256:   040d2982696fc40eb5a79005f18a35d55a63a433f3068a67f02543b22ef21109
+MODIFIED: 2026-12-24 13:47:33 (UTC)
+================================================================================
+
+namespace TermRacer.Tui;
+
+internal static class Usage
+{
+    public static string For(string dataFolder) => $"""
+        TermRacer: top-down racing in the terminal
+
+        Usage: termracer [--help | --version]
+
+        Racing
+          Up or W             throttle
+          Down or S           brake, reverse when stopped
+          Left Right or A D   steer
+          Tab                 hand the car to the autopilot, or take it back
+          P                   pause or resume
+          R                   restart
+          G                   ghost: fastest lap, your best lap, off
+          L                   racing line: green is flat out, red means brake
+          Backspace           back to the menu
+          Esc                 quit immediately
+
+        After a lap: R races again, V watches its replay, Enter goes to the menu.
+        In a replay: Left Right seek, Up Down change speed, Enter pauses, R starts over.
+
+        Laps, replays and autopilot training are saved in
+          {dataFolder}
+        Set TERMRACER_DATA_DIR to use another folder.
+        """;
 }
 
 
@@ -7563,10 +8202,10 @@ public sealed class AutopilotTests
 
 ================================================================================
 FILE:     tests/TermRacer.Core.Tests/AutopilotTrainerTests.cs
-SIZE:     4.11 KB (4208 bytes)
-LINES:    102
-SHA256:   f37cefe450dc8961c01438cb869a5e7e10433abde5dbc74eb7f0132c5e4044c7
-MODIFIED: 2026-10-01 23:41:58 (UTC)
+SIZE:     4.63 KB (4744 bytes)
+LINES:    114
+SHA256:   d9d31167f8892967977244ba954d6f03e568b693270650634f73eb203cb7ea98
+MODIFIED: 2026-12-24 13:47:33 (UTC)
 ================================================================================
 
 using TermRacer.Core;
@@ -7647,6 +8286,18 @@ public sealed class AutopilotTrainerTests
         var foreign = new AutopilotTrainer(Fixtures.Line, CarSpec.Default, trainer.Model with { TrackId = "elsewhere" });
         Assert.Equal(0, foreign.Laps);
         Assert.All(foreign.Factors, factor => Assert.Equal(AutopilotTrainer.StartFactor, factor.Trial));
+    }
+
+    [Theory]
+    [InlineData(1.2, 1.1, 1.1)]
+    [InlineData(1.0, 1.1, 1.2)]
+    [InlineData(1.0, double.NaN, 1.0)]
+    public void ContradictoryTrainingIsDiscarded(double safe, double limit, double trial)
+    {
+        var trainer = new AutopilotTrainer(Fixtures.Line, CarSpec.Default);
+        trainer.Learn([]);
+        var broken = trainer.Model with { Factors = [new CornerFactor(safe, limit, trial), .. trainer.Factors.Skip(1)] };
+        Assert.Equal(0, new AutopilotTrainer(Fixtures.Line, CarSpec.Default, broken).Laps);
     }
 
     [Fact]
@@ -7868,10 +8519,10 @@ public sealed class FixedStepClockTests
 
 ================================================================================
 FILE:     tests/TermRacer.Core.Tests/Fixtures.cs
-SIZE:     1.22 KB (1252 bytes)
-LINES:    39
-SHA256:   ad9eeb219755faa62c8c468eeca5a3c0cbf0f267b4966a5341d72ce3781b3279
-MODIFIED: 2026-10-01 23:36:00 (UTC)
+SIZE:     2.32 KB (2378 bytes)
+LINES:    69
+SHA256:   ccfa97988e443598290757481cf55b5695d005ebd4e548aa0ac5b6068f969d85
+MODIFIED: 2026-12-24 13:47:33 (UTC)
 ================================================================================
 
 using TermRacer.Core;
@@ -7911,16 +8562,46 @@ internal static class Fixtures
         }
     }
 
+    public static LapRecord Seed(MemoryRecordStore store, string name, double seconds, Driver driver, int lap = 1)
+    {
+        var record = new LapRecord(DateTimeOffset.UnixEpoch.AddMinutes(store.Laps.Count), Track.Id, lap == 1 ? RaceMode.SingleLap : RaceMode.Zen, lap, driver, seconds, Replay: name);
+        var samples = Enumerable.Range(0, 60).Select(k => new ReplaySample(Track.Point(k), 0, 60, k * 2, 1, 0, 0, driver == Driver.Autopilot, false));
+        store.SaveReplay(name, record, new Replay(Track.Id, seconds, samples));
+        store.AppendLap(record);
+        return record;
+    }
+
+    public static Game Racing(RaceMode mode = RaceMode.SingleLap, IRecordStore? store = null)
+    {
+        var game = NewGame(store ?? new MemoryRecordStore());
+        if (mode == RaceMode.Zen)
+        {
+            game.Press(GameKey.Down);
+        }
+
+        game.Press(GameKey.Confirm);
+        return game;
+    }
+
+    public static void OpenReplays(Game game)
+    {
+        game.Press(GameKey.Down);
+        game.Press(GameKey.Down);
+        Settle(game);
+        game.Press(GameKey.Confirm);
+        Settle(game);
+    }
+
     public static void Settle(Game game) => game.Advance(Game.KeyGuard + 0.05);
 }
 
 
 ================================================================================
 FILE:     tests/TermRacer.Core.Tests/GameTests.cs
-SIZE:     6.71 KB (6872 bytes)
-LINES:    226
-SHA256:   12237d95ef139ea277714bd5a9bf4f964243390738a2bbfa87e58d2c5ba0859a
-MODIFIED: 2026-10-01 23:41:58 (UTC)
+SIZE:     14.44 KB (14791 bytes)
+LINES:    466
+SHA256:   afcbfc9fd010e2e8cd83cc89fed9a419844e68253f272e7178de6e23163da6bc
+MODIFIED: 2026-12-24 13:47:33 (UTC)
 ================================================================================
 
 using TermRacer.Core;
@@ -8008,12 +8689,154 @@ public sealed class GameTests
         Assert.Null(game.Race);
     }
 
+    [Theory]
+    [InlineData(GameKey.Pause)]
+    [InlineData(GameKey.Confirm)]
+    public void PauseFreezesTheRaceUntilResumed(GameKey resume)
+    {
+        var game = Fixtures.Racing();
+        game.Press(GameKey.Up);
+        game.Advance(0.2);
+        var time = game.Race!.Time;
+        game.Press(GameKey.Pause);
+        Fixtures.Settle(game);
+        Assert.True(game.Paused);
+        Assert.Equal(time, game.Race.Time);
+        Assert.Equal(default, game.Race.Controls.Sample(time));
+        game.Press(GameKey.Up);
+        Assert.Equal(default, game.Race.Controls.Sample(time));
+        game.Press(resume);
+        game.Advance(0.2);
+        Assert.False(game.Paused);
+        Assert.True(game.Race.Time > time);
+    }
+
     [Fact]
-    public void PausedGameHoldsTime()
+    public void KeyRepeatDoesNotFlickerThePause()
+    {
+        var game = Fixtures.Racing();
+        for (var i = 0; i < 20; i++)
+        {
+            game.Press(GameKey.Pause);
+            game.Advance(0.05);
+        }
+
+        Assert.True(game.Paused);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void LosingTheWindowPausesOnlyManualRaces(bool autopilot)
+    {
+        var game = Fixtures.Racing();
+        if (autopilot)
+        {
+            game.Press(GameKey.ToggleAutopilot);
+        }
+
+        game.Suspended = true;
+        game.Suspended = false;
+        Assert.Equal(!autopilot, game.Paused);
+        game.Advance(0.2);
+        Assert.Equal(autopilot, game.Race!.Time > 0);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RestartBeginsTheSameModeAgain(bool paused)
+    {
+        var game = Fixtures.Racing(RaceMode.Zen);
+        var first = game.Race;
+        game.Press(GameKey.Up);
+        game.Advance(1);
+        if (paused)
+        {
+            game.Press(GameKey.Pause);
+        }
+
+        game.Press(GameKey.Restart);
+        Assert.NotSame(first, game.Race);
+        Assert.Equal(RaceMode.Zen, game.Race!.Mode);
+        Assert.Equal(0, game.Race.Time);
+        Assert.False(game.Paused);
+        Assert.Equal(GameScreen.Race, game.Screen);
+    }
+
+    [Fact]
+    public void ResultsOfferAnotherLap()
+    {
+        var game = Fixtures.NewGame();
+        Fixtures.FinishSingleLap(game);
+        Fixtures.Settle(game);
+        game.Press(GameKey.Restart);
+        Assert.Equal(GameScreen.Race, game.Screen);
+        Assert.Equal(RacePhase.Waiting, game.Race!.Laps.Phase);
+        Assert.Single(game.History.Laps);
+    }
+
+    [Fact]
+    public void ResultsOpenTheReplayOfTheLapJustDriven()
+    {
+        var store = new MemoryRecordStore();
+        Fixtures.Seed(store, "older", 70, Driver.Manual);
+        var game = Fixtures.NewGame(store);
+        Fixtures.FinishSingleLap(game);
+        Fixtures.Settle(game);
+        game.Press(GameKey.Watch);
+        Assert.Equal(GameScreen.Replay, game.Screen);
+        Assert.Same(game.LastRecord, game.Viewer!.Record);
+        game.Press(GameKey.Back);
+        Assert.Equal(GameScreen.Replays, game.Screen);
+        Assert.Same(game.LastRecord, game.ReplayList[game.ReplayChoice]);
+    }
+
+    [Fact]
+    public void ResultsRememberYourPreviousBest()
+    {
+        var store = new MemoryRecordStore();
+        Fixtures.Seed(store, "auto", 40, Driver.Autopilot);
+        var own = Fixtures.Seed(store, "own", 70, Driver.Manual);
+        var game = Fixtures.NewGame(store);
+        Fixtures.FinishSingleLap(game);
+        Assert.False(game.LastLapWasRecord);
+        Assert.Equal(40, game.PreviousBest!.Seconds);
+        Assert.Equal(own, game.PreviousOwnBest);
+    }
+
+    [Fact]
+    public void OnlyMovingScreensAnimate()
+    {
+        var game = Fixtures.NewGame();
+        Assert.True(game.Animating);
+        game.Press(GameKey.Confirm);
+        Assert.True(game.Animating);
+        game.Press(GameKey.Pause);
+        Assert.False(game.Animating);
+        game = Fixtures.NewGame();
+        Fixtures.FinishSingleLap(game);
+        Assert.False(game.Animating);
+        Fixtures.Settle(game);
+        game.Press(GameKey.Watch);
+        Assert.True(game.Animating);
+        Fixtures.Settle(game);
+        game.Press(GameKey.Pause);
+        Assert.False(game.Animating);
+        game.Press(GameKey.Back);
+        Assert.Equal(GameScreen.Replays, game.Screen);
+        Assert.False(game.Animating);
+        game.Press(GameKey.Back);
+        game.Suspended = true;
+        Assert.False(game.Animating);
+    }
+
+    [Fact]
+    public void SuspendedGameHoldsTime()
     {
         var game = Fixtures.NewGame();
         game.Press(GameKey.Confirm);
-        game.Paused = true;
+        game.Suspended = true;
         game.Advance(1);
         Assert.Equal(0, game.Race!.Time);
     }
@@ -8082,6 +8905,104 @@ public sealed class GameTests
         Fixtures.Settle(game);
         game.Press(GameKey.ToggleGhost);
         Assert.True(game.GhostVisible);
+    }
+
+    [Fact]
+    public void GhostCyclesThroughFastestYoursAndOff()
+    {
+        var store = new MemoryRecordStore();
+        Fixtures.Seed(store, "auto", 50, Driver.Autopilot);
+        Fixtures.Seed(store, "own", 65, Driver.Manual);
+        Fixtures.Seed(store, "own-slower", 80, Driver.Manual);
+        var game = Fixtures.Racing(store: store);
+        game.Press(GameKey.Up);
+        while (game.Race!.Laps.Phase == RacePhase.Waiting)
+        {
+            game.Advance(0.1);
+        }
+
+        Assert.Equal(50, game.Race.Ghost!.LapTime);
+        game.Press(GameKey.ToggleGhost);
+        Assert.Equal(GhostChoice.Own, game.GhostChoice);
+        Assert.Equal(65, game.Race.Ghost!.LapTime);
+        Fixtures.Settle(game);
+        game.Press(GameKey.ToggleGhost);
+        Assert.False(game.GhostVisible);
+        Fixtures.Settle(game);
+        game.Press(GameKey.ToggleGhost);
+        Assert.Equal(GhostChoice.Fastest, game.GhostChoice);
+        Assert.Equal(50, game.Race.Ghost!.LapTime);
+    }
+
+    [Fact]
+    public void YourGhostIsSkippedWhenYouHoldTheRecord()
+    {
+        var store = new MemoryRecordStore();
+        Fixtures.Seed(store, "own", 50, Driver.Manual);
+        Fixtures.Seed(store, "auto", 55, Driver.Autopilot);
+        var game = Fixtures.Racing(store: store);
+        game.Press(GameKey.ToggleGhost);
+        Assert.Equal(GhostChoice.Off, game.GhostChoice);
+    }
+
+    [Fact]
+    public void ReplaysCanBeComparedWithYourOwnBest()
+    {
+        var store = new MemoryRecordStore();
+        Fixtures.Seed(store, "own", 65, Driver.Manual);
+        Fixtures.Seed(store, "auto-best", 50, Driver.Autopilot);
+        Fixtures.Seed(store, "auto", 55, Driver.Autopilot);
+        var game = Fixtures.NewGame(store);
+        Fixtures.OpenReplays(game);
+        game.Press(GameKey.Confirm);
+        Assert.Equal(55, game.Viewer!.Replay.LapTime);
+        Assert.Equal(50, game.Viewer.Ghost!.LapTime);
+        game.Press(GameKey.ToggleGhost);
+        Assert.Equal(65, game.Viewer.Ghost!.LapTime);
+    }
+
+    [Fact]
+    public void UnreadableReplaysAreExplained()
+    {
+        var store = new MemoryRecordStore();
+        Fixtures.Seed(store, "kept", 60, Driver.Manual);
+        Fixtures.Seed(store, "lost", 65, Driver.Manual);
+        var game = Fixtures.NewGame(store);
+        store.DeleteReplay("lost");
+        Fixtures.OpenReplays(game);
+        Assert.Equal(2, game.ReplayList.Count);
+        game.Press(GameKey.Confirm);
+        Assert.Equal(GameScreen.Replays, game.Screen);
+        Assert.Equal("kept", Assert.Single(game.ReplayList).Replay);
+        Assert.NotNull(game.Notice);
+        game.Press(GameKey.Down);
+        Assert.Null(game.Notice);
+    }
+
+    [Fact]
+    public void TheReplayListOpensOnTheNewestLap()
+    {
+        var store = new MemoryRecordStore();
+        Fixtures.Seed(store, "first", 60, Driver.Manual);
+        Fixtures.Seed(store, "second", 65, Driver.Manual);
+        var game = Fixtures.NewGame(store);
+        Fixtures.OpenReplays(game);
+        game.Press(GameKey.Down);
+        Assert.Equal("first", game.ReplayList[game.ReplayChoice].Replay);
+        game.Press(GameKey.Back);
+        Fixtures.Settle(game);
+        game.Press(GameKey.Confirm);
+        Assert.Equal("second", game.ReplayList[game.ReplayChoice].Replay);
+    }
+
+    [Fact]
+    public void GuideStaysOnAcrossRestarts()
+    {
+        var game = Fixtures.Racing();
+        Assert.False(game.GuideVisible);
+        game.Press(GameKey.ToggleGuide);
+        game.Press(GameKey.Restart);
+        Assert.True(game.GuideVisible);
     }
 
     [Fact]
@@ -8203,10 +9124,10 @@ public sealed class GeometryTests
 
 ================================================================================
 FILE:     tests/TermRacer.Core.Tests/LapHistoryTests.cs
-SIZE:     1.98 KB (2026 bytes)
-LINES:    48
-SHA256:   726a2252cc0998f8f16a738a3d69871ea1f6997ec9b4d9c7195e0f77624c4ea9
-MODIFIED: 2026-10-01 23:35:42 (UTC)
+SIZE:     2.44 KB (2503 bytes)
+LINES:    56
+SHA256:   fa94eef8bc5570adc939538ba847ee1529ef5aa1c2f2f1f0bb6b5aafcccd4b9d
+MODIFIED: 2026-12-24 13:47:33 (UTC)
 ================================================================================
 
 using TermRacer.Core;
@@ -8230,6 +9151,14 @@ public sealed class LapHistoryTests
         Assert.Equal(54, history.Best(false, Driver.Manual)!.Seconds);
         Assert.Null(history.Best(true, Driver.Autopilot));
         Assert.Equal(4, history.Laps.Count);
+    }
+
+    [Fact]
+    public void FastestReplaysCanBeLimitedToADriver()
+    {
+        var history = new LapHistory(TrackId, [Lap(1, 58, driver: Driver.Manual), Lap(2, 50), Lap(3, 56, driver: Driver.Manual), Lap(4, 40, driver: Driver.Manual)], ["r1", "r2", "r3"]);
+        Assert.Equal(["r2", "r3", "r1"], history.FastestWithReplay(false).Select(lap => lap.Replay));
+        Assert.Equal(["r3", "r1"], history.FastestWithReplay(false, Driver.Manual).Select(lap => lap.Replay));
     }
 
     [Fact]
@@ -8412,10 +9341,10 @@ public sealed class RacingLineTests
 
 ================================================================================
 FILE:     tests/TermRacer.Core.Tests/ReplayTests.cs
-SIZE:     4.23 KB (4328 bytes)
-LINES:    119
-SHA256:   e70e4278a873e0af4c14846e99bae430f00377fb8901bbfff26d39c7e52964ae
-MODIFIED: 2026-10-01 23:36:55 (UTC)
+SIZE:     4.38 KB (4486 bytes)
+LINES:    124
+SHA256:   113612deb5408ff4bef2da299ef7ff72f500a85c8e3f89b68c0d96dd4930f6d9
+MODIFIED: 2026-12-24 13:47:33 (UTC)
 ================================================================================
 
 using TermRacer.Core;
@@ -8535,6 +9464,11 @@ public sealed class ReplayTests
         player.TogglePause();
         Assert.Equal(0, player.Time);
         Assert.False(player.Paused);
+        player.Advance(1);
+        player.TogglePause();
+        player.Restart();
+        Assert.Equal(0, player.Time);
+        Assert.False(player.Paused);
     }
 }
 
@@ -8564,10 +9498,10 @@ MODIFIED: 2026-10-01 22:56:24 (UTC)
 
 ================================================================================
 FILE:     tests/TermRacer.Core.Tests/TrackIdTests.cs
-SIZE:     1.21 KB (1242 bytes)
-LINES:    40
-SHA256:   8e4e0f465076cfecd7063bf8415636f10db7b3f9e56b299ef6c2cd6d75e400ce
-MODIFIED: 2026-10-01 23:35:42 (UTC)
+SIZE:     1.46 KB (1496 bytes)
+LINES:    49
+SHA256:   c7b4520ecbf05b90c1b1b4e8d95d7362af9d6d62cc5f553f01b196f4d5472995
+MODIFIED: 2026-12-24 13:47:33 (UTC)
 ================================================================================
 
 using TermRacer.Core;
@@ -8580,13 +9514,22 @@ public sealed class TrackIdTests
     [Fact]
     public void IdNamesTheCircuitAndIsStable()
     {
-        Assert.Matches("^gullwing-park-[0-9a-f]{8}$", Fixtures.Track.Id);
+        Assert.Equal("gullwing-park-5e8f8786", Fixtures.Track.Id);
         Assert.Equal(Fixtures.Track.Id, Track.Build(Circuits.Gullwing).Id);
     }
 
     [Fact]
     public void ChangingTheLayoutChangesTheId() =>
         Assert.NotEqual(Fixtures.Track.Id, Track.Build(Circuits.Gullwing with { HalfWidth = 7.5 }).Id);
+
+    [Fact]
+    public void SectionsKnowTheirLength()
+    {
+        TrackSection straight = new Straight(120);
+        TrackSection arc = new Arc(50, -90);
+        Assert.Equal(120, straight.Length);
+        Assert.Equal(25 * Math.PI, arc.Length, 1e-12);
+    }
 
     [Fact]
     public void HintedProjectionMatchesTheFullSearch()
@@ -8614,10 +9557,10 @@ public sealed class TrackIdTests
 
 ================================================================================
 FILE:     tests/TermRacer.Core.Tests/TrackTests.cs
-SIZE:     2.78 KB (2843 bytes)
+SIZE:     2.76 KB (2825 bytes)
 LINES:    84
-SHA256:   7d4355109e5ebaa01cee01b0f65ccdb840cf9c2de5ef1397fa689f2a1bb38e3d
-MODIFIED: 2026-10-01 22:56:24 (UTC)
+SHA256:   e11932cf197a48d83284ac7552c762cf5671e5befa6fae23804fe301812bb0c9
+MODIFIED: 2026-12-24 13:47:33 (UTC)
 ================================================================================
 
 using TermRacer.Core;
@@ -8702,7 +9645,7 @@ public sealed class TrackTests
 
     [Fact]
     public void OpenLayoutIsRejected() =>
-        Assert.Throws<ArgumentException>(() => Track.Build(new TrackDefinition("Open", Vec2.Zero, 0, [TrackSection.Straight(100), TrackSection.Arc(30, 90)])));
+        Assert.Throws<ArgumentException>(() => Track.Build(new TrackDefinition("Open", Vec2.Zero, 0, [new Straight(100), new Arc(30, 90)])));
 }
 
 
@@ -8884,10 +9827,10 @@ public sealed class CellBufferTests
 
 ================================================================================
 FILE:     tests/TermRacer.Rendering.Tests/Fixtures.cs
-SIZE:     1.75 KB (1793 bytes)
-LINES:    71
-SHA256:   af0b99b227ca2e322f6ae78173e9dccf322d602adf55f5bca8e47414cef56e21
-MODIFIED: 2026-10-01 23:37:35 (UTC)
+SIZE:     3.77 KB (3863 bytes)
+LINES:    145
+SHA256:   a4218f2954ee956d5d2d6903f1ade2b628e0d3e706b4234bf9af87b6eb746d97
+MODIFIED: 2026-12-24 13:47:33 (UTC)
 ================================================================================
 
 using TermRacer.Core;
@@ -8900,18 +9843,65 @@ internal static class Fixtures
 
     public static RacingLine Line { get; } = RacingLine.Build(Track);
 
-    public static Game NewGame() => new(Track, Line, CarSpec.Default);
+    public static Game NewGame(IRecordStore? store = null) => new(Track, Line, CarSpec.Default, store);
 
-    public static Game FinishedGame()
+    public static Game RacingGame()
     {
         var game = NewGame();
         game.Press(GameKey.Confirm);
-        game.Press(GameKey.ToggleAutopilot);
-        for (var i = 0; i < 2000 && game.Screen != GameScreen.Results; i++)
+        game.Press(GameKey.Up);
+        game.Advance(2);
+        return game;
+    }
+
+    public static Game PausedGame()
+    {
+        var game = RacingGame();
+        game.Press(GameKey.Pause);
+        return game;
+    }
+
+    public static Game LostReplay()
+    {
+        var store = new MemoryRecordStore();
+        var game = NewGame(store);
+        Finish(game);
+        game = NewGame(store);
+        store.DeleteReplay(store.Laps[0].Replay!);
+        OpenReplays(game);
+        Settle(game);
+        game.Press(GameKey.Confirm);
+        return game;
+    }
+
+    public static Game DrivenByHand(IRecordStore? store = null)
+    {
+        var game = NewGame(store);
+        game.Press(GameKey.Confirm);
+        var guide = new Autopilot(Line, new SpeedProfile(Line, CarSpec.Default, 0.7), CarSpec.Default);
+        foreach (var key in new[] { GameKey.Up, GameKey.Down, GameKey.Left, GameKey.Right })
         {
-            game.Advance(0.1);
+            game.Release(key);
         }
 
+        for (var i = 0; i < 120 * 200 && game.Screen == GameScreen.Race; i++)
+        {
+            var race = game.Race!;
+            var wanted = guide.Drive(race.Car, race.Surface, race.Projection, RaceSession.Step);
+            Hold(game, GameKey.Up, wanted.Throttle > 0.4);
+            Hold(game, GameKey.Down, wanted.Brake > 0.3);
+            Hold(game, GameKey.Left, wanted.Steer < race.Car.Steer - 0.03);
+            Hold(game, GameKey.Right, wanted.Steer > race.Car.Steer + 0.03);
+            game.Advance(RaceSession.Step);
+        }
+
+        return game;
+    }
+
+    public static Game FinishedGame(IRecordStore? store = null)
+    {
+        var game = NewGame(store);
+        Finish(game);
         return game;
     }
 
@@ -8926,10 +9916,7 @@ internal static class Fixtures
     public static Game ReplayList()
     {
         var game = BackOnTheMenu();
-        game.Press(GameKey.Down);
-        game.Press(GameKey.Down);
-        Settle(game);
-        game.Press(GameKey.Confirm);
+        OpenReplays(game);
         return game;
     }
 
@@ -8957,9 +9944,39 @@ internal static class Fixtures
         return game;
     }
 
+    public static void OpenReplays(Game game)
+    {
+        game.Press(GameKey.Down);
+        game.Press(GameKey.Down);
+        Settle(game);
+        game.Press(GameKey.Confirm);
+    }
+
     public static void Settle(Game game) => game.Advance(Game.KeyGuard + 0.05);
 
     public static string Text(CellBuffer buffer) => string.Join('\n', Enumerable.Range(0, buffer.Height).Select(buffer.RowText));
+
+    private static void Finish(Game game)
+    {
+        game.Press(GameKey.Confirm);
+        game.Press(GameKey.ToggleAutopilot);
+        for (var i = 0; i < 2000 && game.Screen != GameScreen.Results; i++)
+        {
+            game.Advance(0.1);
+        }
+    }
+
+    private static void Hold(Game game, GameKey key, bool down)
+    {
+        if (down)
+        {
+            game.Press(key);
+        }
+        else
+        {
+            game.Release(key);
+        }
+    }
 }
 
 
@@ -9033,6 +10050,66 @@ public sealed class FrameDiffTests
         FrameDiff.Full(Blank(), runs);
         Assert.Equal(3, runs.Count);
         Assert.Equal(30, FrameDiff.CellCount(runs));
+    }
+}
+
+
+================================================================================
+FILE:     tests/TermRacer.Rendering.Tests/HudTests.cs
+SIZE:     2.11 KB (2163 bytes)
+LINES:    50
+SHA256:   56e8fe642c2ee030596ae32a417e0794264f41b0c2e722fc37b3f0f0b24bbfe6
+MODIFIED: 2026-12-24 13:47:33 (UTC)
+================================================================================
+
+using TermRacer.Core;
+using Xunit;
+
+namespace TermRacer.Rendering.Tests;
+
+public sealed class HudTests
+{
+    private static ReplayPlayer Player(double lapTime, Func<int, bool> autopilot, Func<int, bool> offTrack, Replay? ghost = null)
+    {
+        var count = 301;
+        var samples = Enumerable.Range(0, count).Select(k => new ReplaySample(Vec2.Zero, 0, 43, k, 1, 0, 0, autopilot(k), offTrack(k)));
+        var record = new LapRecord(DateTimeOffset.UnixEpoch, "test", RaceMode.Zen, 123, Driver.Autopilot, lapTime);
+        return new ReplayPlayer(record, new Replay("test", lapTime, samples), ghost);
+    }
+
+    [Fact]
+    public void SpeedNeverRunsIntoTheBadge()
+    {
+        var ghost = new Replay("test", 1, Enumerable.Range(0, 2).Select(k => new ReplaySample(Vec2.Zero, 0, 43, k * 400, 1, 0, 0, true, false)));
+        var player = Player(3700, _ => true, _ => false, ghost);
+        player.Seek(3600);
+        for (var width = 100; width <= 140; width++)
+        {
+            var buffer = new CellBuffer(width, 1);
+            Hud.ReplayTopBar(buffer, player, GhostChoice.Fastest);
+            var row = buffer.RowText(0);
+            Assert.EndsWith("  1x  ", row);
+            Assert.Contains("Zen lap 123 · autopilot", row);
+            Assert.True(!row.Contains("km") || row.Contains("155 km/h "), row);
+        }
+    }
+
+    [Fact]
+    public void TimelineShowsProgressAndHowTheLapWasDriven()
+    {
+        var player = Player(10, k => k is >= 100 and < 200, k => k >= 200);
+        player.Seek(5);
+        var buffer = new CellBuffer(122, 1);
+        Hud.Timeline(buffer, 0, player);
+        Assert.Equal(' ', buffer[0, 0].Glyph);
+        Assert.Equal(60, buffer.RowText(0).IndexOf('┃') - 1);
+        Assert.Equal(Palette.Powder, buffer[10, 0].Foreground);
+        Assert.Equal(Palette.Cream, buffer[50, 0].Foreground);
+        Assert.Equal(Rgb.Lerp(Palette.Navy, Palette.Cream, 0.35), buffer[70, 0].Foreground);
+        Assert.Equal(Rgb.Lerp(Palette.Navy, Palette.Orange, 0.35), buffer[110, 0].Foreground);
+        player.Seek(100);
+        Hud.Timeline(buffer, 0, player);
+        Assert.Equal(120, buffer.RowText(0).IndexOf('┃'));
     }
 }
 
@@ -9162,11 +10239,49 @@ public sealed class PixelCanvasTests
 
 
 ================================================================================
+FILE:     tests/TermRacer.Rendering.Tests/ReadOnlyStore.cs
+SIZE:     0.66 KB (680 bytes)
+LINES:    28
+SHA256:   28aa3b9af5de282e8e31f34907de8ba893109af80ed2c9727def09da383800fa
+MODIFIED: 2026-12-24 13:47:33 (UTC)
+================================================================================
+
+using TermRacer.Core;
+
+namespace TermRacer.Rendering.Tests;
+
+internal sealed class ReadOnlyStore : IRecordStore
+{
+    public string Location => "nowhere";
+
+    public string? Problem => "read only";
+
+    public IReadOnlyList<LapRecord> LoadLaps() => [];
+
+    public IReadOnlyCollection<string> ListReplays() => [];
+
+    public bool AppendLap(LapRecord record) => false;
+
+    public bool SaveReplay(string name, LapRecord record, Replay replay) => false;
+
+    public Replay? LoadReplay(string name) => null;
+
+    public void DeleteReplay(string name)
+    {
+    }
+
+    public AutopilotModel? LoadAutopilot() => null;
+
+    public bool SaveAutopilot(AutopilotModel model) => false;
+}
+
+
+================================================================================
 FILE:     tests/TermRacer.Rendering.Tests/SceneRendererTests.cs
-SIZE:     6.30 KB (6452 bytes)
-LINES:    187
-SHA256:   8e4d82689d434714adbc4490f89e562ea0edc807b55b45fc47bd146dee8a8591
-MODIFIED: 2026-10-01 23:37:35 (UTC)
+SIZE:     9.54 KB (9773 bytes)
+LINES:    268
+SHA256:   9a39117f9fba758694ccdc17d19f58328fccc44d52eb8354de90dae3f5a6a370
+MODIFIED: 2026-12-24 13:47:33 (UTC)
 ================================================================================
 
 using TermRacer.Core;
@@ -9191,7 +10306,7 @@ public sealed class SceneRendererTests
     {
         var game = Fixtures.FinishedGame();
         var renderer = new SceneRenderer(Fixtures.Track);
-        foreach (var candidate in new[] { Fixtures.NewGame(), RacingGame(), game, Fixtures.BackOnTheMenu(), Fixtures.ReplayList(), Fixtures.WatchingReplay(), Fixtures.ChasingGhost(), EmptyReplayList() })
+        foreach (var candidate in new[] { Fixtures.NewGame(), Fixtures.RacingGame(), Fixtures.PausedGame(), game, Fixtures.BackOnTheMenu(), Fixtures.ReplayList(), Fixtures.WatchingReplay(), Fixtures.ChasingGhost(), Fixtures.LostReplay(), EmptyReplayList() })
         {
             var buffer = new CellBuffer(SceneRenderer.MinColumns, SceneRenderer.MinRows);
             renderer.Render(candidate, buffer);
@@ -9204,7 +10319,7 @@ public sealed class SceneRendererTests
     [Fact]
     public void UnchangedStateRendersIdenticalFrames()
     {
-        var game = RacingGame();
+        var game = Fixtures.RacingGame();
         var renderer = new SceneRenderer(Fixtures.Track);
         var first = new CellBuffer(130, 42);
         var second = new CellBuffer(130, 42);
@@ -9218,7 +10333,7 @@ public sealed class SceneRendererTests
     [Fact]
     public void DrivingRedrawsOnlyPartOfTheScreen()
     {
-        var game = RacingGame();
+        var game = Fixtures.RacingGame();
         var renderer = new SceneRenderer(Fixtures.Track);
         var first = new CellBuffer(120, 40);
         var second = new CellBuffer(120, 40);
@@ -9245,7 +10360,7 @@ public sealed class SceneRendererTests
     [Fact]
     public void HudShowsModeAndAutopilotBadge()
     {
-        var game = RacingGame();
+        var game = Fixtures.RacingGame();
         game.Press(GameKey.ToggleAutopilot);
         var buffer = new CellBuffer(120, 40);
         new SceneRenderer(Fixtures.Track).Render(game, buffer);
@@ -9337,22 +10452,103 @@ public sealed class SceneRendererTests
         Assert.Contains("Ghost off", hidden.RowText(0));
     }
 
+    [Fact]
+    public void PausedRacesSayHowToGoOn()
+    {
+        var text = Render(Fixtures.PausedGame());
+        Assert.Contains("Paused", text);
+        Assert.Contains("P resume", text);
+        Assert.Contains("R restart", text);
+    }
+
+    [Fact]
+    public void ResultsDescribeTheLap()
+    {
+        var text = Render(Fixtures.FinishedGame());
+        Assert.Contains("autopilot, clean lap", text);
+        Assert.Contains("R again", text);
+        Assert.Contains("V replay", text);
+    }
+
+    [Fact]
+    public void ResultsOfferTheReplayOnlyWhenItWasSaved()
+    {
+        var game = Fixtures.FinishedGame(new ReadOnlyStore());
+        Assert.Null(game.LastRecord!.Replay);
+        Assert.DoesNotContain("V replay", Render(game));
+        Fixtures.Settle(game);
+        game.Press(GameKey.Watch);
+        Assert.Equal(GameScreen.Results, game.Screen);
+    }
+
+    [Fact]
+    public void ResultsMeasureYouAgainstYourself()
+    {
+        var store = new MemoryRecordStore();
+        store.AppendLap(new LapRecord(DateTimeOffset.UnixEpoch, Fixtures.Track.Id, RaceMode.SingleLap, 1, Driver.Autopilot, 40));
+        var first = Fixtures.DrivenByHand(store);
+        Assert.Equal(Driver.Manual, first.LastRecord!.Driver);
+        var text = Render(first);
+        Assert.Contains("Record 0:40.000   +", text);
+        Assert.Contains("Your first lap from this start", text);
+        store.AppendLap(new LapRecord(DateTimeOffset.UnixEpoch, Fixtures.Track.Id, RaceMode.SingleLap, 1, Driver.Manual, 45));
+        Assert.Contains("Your best 0:45.000   +", Render(Fixtures.DrivenByHand(store)));
+    }
+
+    [Fact]
+    public void LostReplaysAreExplainedInTheList() => Assert.Contains("could not be read", Render(Fixtures.LostReplay()));
+
+    [Fact]
+    public void DemoCarIsVisibleOnTheSmallestMenu()
+    {
+        var game = Fixtures.NewGame();
+        var renderer = new SceneRenderer(Fixtures.Track);
+        var buffer = new CellBuffer(SceneRenderer.MinColumns, SceneRenderer.MinRows);
+        for (var i = 0; i < 200; i++)
+        {
+            game.Advance(0.25);
+            renderer.Render(game, buffer);
+            var nose = Enumerable.Range(13, 14).Any(y => Enumerable.Range(0, buffer.Width).Any(x => buffer[x, y].Foreground == Palette.Orange || buffer[x, y].Background == Palette.Orange));
+            Assert.True(nose, $"Demo car missing at {game.Demo.Time:0.0} s");
+        }
+    }
+
+    [Fact]
+    public void SmallTerminalPromptFitsNarrowWindows()
+    {
+        var buffer = new CellBuffer(40, 10);
+        new SceneRenderer(Fixtures.Track).Render(Fixtures.NewGame(), buffer);
+        var text = Fixtures.Text(buffer);
+        Assert.Contains("40 × 10 now, 120 × 40 needed", text);
+        Assert.Contains("Resize to continue, Esc to quit", text);
+    }
+
+    [Fact]
+    public void GuideIsDrawnOnlyWhenAskedFor()
+    {
+        var game = Fixtures.RacingGame();
+        var renderer = new SceneRenderer(Fixtures.Track);
+        var plain = new CellBuffer(120, 40);
+        var guided = new CellBuffer(120, 40);
+        renderer.Render(game, plain);
+        game.Press(GameKey.ToggleGuide);
+        renderer.Render(game, guided);
+        var runs = new List<CellRun>();
+        FrameDiff.Compute(plain, guided, runs);
+        Assert.InRange(FrameDiff.CellCount(runs), 5, 120);
+    }
+
+    private static string Render(Game game)
+    {
+        var buffer = new CellBuffer(SceneRenderer.MinColumns, SceneRenderer.MinRows);
+        new SceneRenderer(Fixtures.Track).Render(game, buffer);
+        return Fixtures.Text(buffer);
+    }
+
     private static Game EmptyReplayList()
     {
         var game = Fixtures.NewGame();
-        game.Press(GameKey.Down);
-        game.Press(GameKey.Down);
-        Fixtures.Settle(game);
-        game.Press(GameKey.Confirm);
-        return game;
-    }
-
-    private static Game RacingGame()
-    {
-        var game = Fixtures.NewGame();
-        game.Press(GameKey.Confirm);
-        game.Press(GameKey.Up);
-        game.Advance(2);
+        Fixtures.OpenReplays(game);
         return game;
     }
 }
@@ -9417,6 +10613,81 @@ public sealed class TimeFormatTests
 
     [Fact]
     public void MissingGapUsesPlaceholder() => Assert.Equal("-.---", TimeFormat.Gap(null));
+}
+
+
+================================================================================
+FILE:     tests/TermRacer.Rendering.Tests/WorldPainterTests.cs
+SIZE:     2.57 KB (2627 bytes)
+LINES:    65
+SHA256:   0daeffddb4af805c6cca530cdc15a65ccc55610d7941b415cd8922b40131c983
+MODIFIED: 2026-12-24 13:47:33 (UTC)
+================================================================================
+
+using TermRacer.Core;
+using Xunit;
+
+namespace TermRacer.Rendering.Tests;
+
+public sealed class WorldPainterTests
+{
+    [Fact]
+    public void TailLightsFollowThePedalAndDirection()
+    {
+        Assert.Null(WorldPainter.TailLight(0, 30));
+        Assert.Null(WorldPainter.TailLight(0.04, 30));
+        Assert.Equal(Palette.Warning, WorldPainter.TailLight(1, 30));
+        Assert.Equal(Palette.Cream, WorldPainter.TailLight(1, -3));
+    }
+
+    [Fact]
+    public void BrakingLightsTheRearOfTheCar()
+    {
+        var camera = new Camera(Vec2.Zero, 0.72, 20, 20);
+        var car = new CarState(Vec2.Zero, 0, new Vec2(20, 0));
+        var canvas = new PixelCanvas(20, 20);
+        canvas.Clear(Palette.Asphalt);
+        WorldPainter.PaintCar(canvas, camera, car, CarSpec.Default, false, 1, false, Palette.Warning);
+        var lit = Enumerable.Range(0, 20).Where(x => Enumerable.Range(0, 20).Any(y => canvas[x, y] == Palette.Warning)).ToList();
+        Assert.NotEmpty(lit);
+        Assert.All(lit, x => Assert.InRange(x, 5, 9));
+    }
+
+    [Fact]
+    public void GuideTurnsRedWhenTheCornerIsTooClose()
+    {
+        Assert.Equal(Palette.Ahead, WorldPainter.GuideColor(-4));
+        Assert.Equal(Palette.Orange, WorldPainter.GuideColor(2));
+        Assert.Equal(Palette.Warning, WorldPainter.GuideColor(12));
+    }
+
+    [Theory]
+    [InlineData(43, true)]
+    [InlineData(8, false)]
+    public void GuideWarnsOnlyWhenArrivingTooFast(double speed, bool warns)
+    {
+        const int index = 90;
+        var line = Fixtures.Line;
+        var heading = Fixtures.Track.Tangent(index);
+        var car = new CarState(line.Point(index), heading.Angle, heading * speed);
+        var canvas = new PixelCanvas(200, 120);
+        canvas.Clear(Palette.Asphalt);
+        WorldPainter.PaintGuide(canvas, new Camera(car.Position, 0.72, 200, 120), line, new SpeedProfile(line, CarSpec.Default), car);
+        var painted = Enumerable.Range(0, 120).SelectMany(y => Enumerable.Range(0, 200).Select(x => canvas[x, y])).ToHashSet();
+        Assert.Contains(Palette.Ahead, painted);
+        Assert.Equal(warns, painted.Contains(Palette.Warning));
+    }
+
+    [Fact]
+    public void EdgeLinesRunUnbrokenAlongTheStraight()
+    {
+        var geometry = new TrackGeometry(Fixtures.Track);
+        var canvas = new PixelCanvas(60, 40);
+        var camera = new Camera(Fixtures.Track.Point(40), 0.72, 60, 40);
+        WorldPainter.PaintTrack(canvas, camera, geometry, true);
+        var rows = Enumerable.Range(0, 40).Where(y => Enumerable.Range(0, 60).All(x => canvas[x, y] == Palette.EdgeLine)).ToList();
+        Assert.InRange(rows.Count, 2, 4);
+    }
 }
 
 
@@ -9539,10 +10810,10 @@ public sealed class DataDirectoryTests
 
 ================================================================================
 FILE:     tests/TermRacer.Storage.Tests/FileRecordStoreTests.cs
-SIZE:     3.79 KB (3885 bytes)
-LINES:    98
-SHA256:   e67dbbcfd0f745d5ab662009f613417393c2d40a9655be357f9f3699f78a11c5
-MODIFIED: 2026-10-01 23:30:04 (UTC)
+SIZE:     4.73 KB (4841 bytes)
+LINES:    120
+SHA256:   6ee01533df5e78013823a1a673d25443bb9e91cf276a22aa24ff3254359552b0
+MODIFIED: 2026-12-24 13:47:33 (UTC)
 ================================================================================
 
 using TermRacer.Core;
@@ -9623,6 +10894,28 @@ public sealed class FileRecordStoreTests : IDisposable
     }
 
     [Fact]
+    public void TruncatedReplaysLoadAsMissing()
+    {
+        var store = new FileRecordStore(Data);
+        Assert.True(store.SaveReplay("cut", Fixtures.Lap(), Fixtures.Replay()));
+        var path = Path.Combine(Data, FileRecordStore.ReplayFolder, "cut" + FileRecordStore.ReplayExtension);
+        var bytes = File.ReadAllBytes(path);
+        File.WriteAllBytes(path, bytes[..(bytes.Length / 2)]);
+        Assert.Null(store.LoadReplay("cut"));
+        Assert.Null(store.Problem);
+    }
+
+    [Fact]
+    public void FailedWritesLeaveNoTemporaryFiles()
+    {
+        Directory.CreateDirectory(Path.Combine(Data, FileRecordStore.AutopilotFile));
+        var store = new FileRecordStore(Data);
+        Assert.False(store.SaveAutopilot(new AutopilotModel("t", 1, [new Corner(4, 5)], [new CornerFactor(1, 1.08, 1.04)])));
+        Assert.NotNull(store.Problem);
+        Assert.Empty(Directory.GetFiles(Data, "*", SearchOption.AllDirectories));
+    }
+
+    [Fact]
     public void AutopilotModelSurvivesARestart()
     {
         var model = new AutopilotModel("t", 3, [new Corner(4, 5)], [new CornerFactor(1, 1.08, 1.04)]);
@@ -9683,10 +10976,10 @@ internal static class Fixtures
 
 ================================================================================
 FILE:     tests/TermRacer.Storage.Tests/LapLogFormatTests.cs
-SIZE:     2.18 KB (2233 bytes)
-LINES:    60
-SHA256:   3f10a035cb384fc5a34da9847c7146a6dbd640a6306bed3c2100af5b91ea0911
-MODIFIED: 2026-10-01 23:30:04 (UTC)
+SIZE:     2.65 KB (2713 bytes)
+LINES:    72
+SHA256:   83e51fa07173d079525877eb4929258a6d36f7a151ec30a8bc701ed1d0a734ed
+MODIFIED: 2026-12-24 13:47:33 (UTC)
 ================================================================================
 
 using TermRacer.Core;
@@ -9736,6 +11029,18 @@ public sealed class LapLogFormatTests
         Assert.Equal("garbage\tline", Assert.Single(log.Unreadable));
         Assert.False(log.Current);
         Assert.Contains("# unreadable: garbage\tline", LapLogFormat.Lines(log.Records, log.Unreadable));
+    }
+
+    [Fact]
+    public void ImpossibleCountsDoNotCostTheLap()
+    {
+        var row = LapLogFormat.Format(Fixtures.Lap()).Replace("\t1\t0.25\t", "\t-3\t-1.5\t", StringComparison.Ordinal);
+        var log = LapLogFormat.Parse([LapLogFormat.Header, row]);
+        var record = Assert.Single(log.Records);
+        Assert.Equal(56.409, record.Seconds);
+        Assert.Equal(0, record.WallHits);
+        Assert.Equal(0, record.OffTrackSeconds);
+        Assert.True(log.Current);
     }
 
     [Theory]
@@ -9876,9 +11181,9 @@ MODIFIED: 2026-10-01 23:30:04 (UTC)
 
 
 ===============================================================================
-EXPORT COMPLETED (UTC): 2026-12-24 13:11:07
-Total Files Exported:   127
-Total Source Size:      0.33 MB (350151 bytes)
+EXPORT COMPLETED (UTC): 2026-12-24 13:52:48
+Total Files Exported:   134
+Total Source Size:      0.38 MB (397047 bytes)
 Output File:            /home/kushal/src/dotnet/TermRacer/docs/llm/dump.txt
 ===============================================================================
-DUMP SHA256 (of all lines above this one): 40fc668df121fe4b02a408d0c46a4a18ad9e45dbc7c2687348e84b38e69cadd9
+DUMP SHA256 (of all lines above this one): d527034d30529eb4f5ad3f0326531894e07de0add4a0bb903640204be828941f
